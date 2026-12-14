@@ -1338,41 +1338,43 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
     <div class="modal-body">
       <div class="fgrid">
         <div class="fg"><label>Plate Number <span style="color:var(--pink)">*</span></label><input type="text" id="pv-plate" placeholder="e.g. DXB-11234"></div>
-        <div class="fg"><label>Make / Model <span style="color:var(--pink)">*</span></label><input type="text" id="pv-make"></div>
-        <div class="fg"><label>Category</label><input type="text" id="pv-category"></div>
-        <div class="fg"><label>Own / Rental</label><select id="pv-own"><option value="">— Select —</option><option>Own</option><option>Rental</option><option>Leased</option></select></div>
-        <div class="fg"><label>Owner / Lessor</label><select id="pv-owner">
-          <option value="">— Select Owner —</option>
-          <option>AGFS (Own)</option>
-          <option>Dollar Middle East</option>
-          <option>Class Worldwide</option>
-          <option>Jabal Al Sahra</option>
-          <option>Al Usra Transport</option>
-          <option>Highway Car Rental</option>
-          <option>Mohamed Hareb Gen Transport (Avis)</option>
-          <option>Zahrat Kerman</option>
-          <option>Naoufar Transport</option>
-          <option>Transpotech General Maintenance And Transporting</option>
-          <option>King Apex</option>
-          <option>Belal Transport (Track Run Passenger Transport)</option>
-          <option>Belhasa Euro Star</option>
-          <option>Golden Palace</option>
-          <option>Noor Al Etihad</option>
-          <option>Zoom Line</option>
-          <option>AGP Properties</option>
-          <option>Al Shawar Transport</option>
-          <option>Al Ghurair Industries</option>
-          <option>Tariff Committee</option>
-          <option>Global Direct Renta Car - Sole Proprietorship LLC (Thrifty)</option>
-        </select></div>
-        <div class="fg"><label>Region</label><select id="pv-region"><option value="">— Select —</option><option>Dubai</option><option>Abu Dhabi</option><option>Al Ain</option><option>Northern Emirates</option><option>Western Region</option></select></div>
         <div class="fg"><label>Plate Code</label><input type="text" id="pv-reg" placeholder="e.g. Dubai A"></div>
-        <div class="fg"><label>Fuel Company</label><input type="text" id="pv-portal" placeholder="ENOC, ADNOC, EMARAT…"></div>
-        <div class="fg"><label>Monthly Cost (AED)</label><input type="number" id="pv-monthly_cost" placeholder="0"></div>
-        <div class="fg"><label>GPS / RFID</label><select id="pv-gps_rfid"><option value="">— Select —</option><option>GPS</option><option>GPS + RFID</option><option>GPS + Portable RFID Device</option></select></div>
-        <div class="fg"><label>Notes</label><input type="text" id="pv-notes"></div>
+        <div class="fg"><label>Make / Model <span style="color:var(--pink)">*</span></label><select id="pv-make">
+          <option value="">— Select Make —</option>
+          <option>MITSUBISHI L200</option>
+          <option>TATA</option>
+          <option>NISSAN SUNNY</option>
+          <option>TOYOTA HILUX</option>
+          <option>NISSAN URVAN</option>
+          <option>CM CVERYCA</option>
+          <option>TOYOTA COASTER</option>
+          <option>MITSUBISHI CANTER</option>
+          <option>HINO 300</option>
+          <option>EICHER 20.15N</option>
+          <option>ASHOK LEYLAND OYSTER</option>
+          <option>TOYOTA HIACE</option>
+          <option>ASHOK LEYLAND PARTNER</option>
+          <option>PANELVAN</option>
+          <option>HYUNDAI STARIA</option>
+          <option>SUZUKI ERTIGA</option>
+          <option>ASHOK LEYLAND FALCON</option>
+          <option>JAC SUNRAY MINI EURO</option>
+          <option>SUZUKI CIAZ</option>
+          <option>CHERY RELY R8</option>
+        </select></div>
+        <div class="fg"><label>Category</label><select id="pv-category"><option value="">— Select —</option><option>Double Cabin Pickup</option><option>16 Seater</option><option>30 Seater</option><option>34 Seater</option><option>64 Seater</option><option>71 Seater</option><option>Panel Van</option><option>Saloon</option><option>SUV</option><option>Van</option><option>Motorcycle</option><option>Equipment</option></select></div>
+        <div class="fg"><label>Own / Rental</label><select id="pv-own"><option value="">— Select —</option><option>Own</option><option>Rental</option><option>Leased</option></select></div>
+        <div class="fg"><label>Region</label><select id="pv-region">
+          <option value="">— Select —</option>
+          <option>Dubai</option>
+          <option>Abu Dhabi</option>
+          <option>Al Ain</option>
+          <option>Northern Emirates</option>
+          <option>Western Region</option>
+        </select></div>
+        <div class="fg"><label>Utilization</label><select id="pv-utilization"><option value="">— Select Utilization —</option><option>Passenger</option><option>Operations</option></select></div>
       </div>
-      <div style="font-size:11px;color:var(--muted);margin-top:8px;">Job details (user, project, supervisor, region…) are copied automatically from the main vehicle when this vehicle is swapped in.</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">All other details (user, project, supervisor, owner, cost…) are captured once the vehicle is swapped in.</div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal('poolVehicleModal')">Cancel</button>
@@ -3644,7 +3646,7 @@ async function syncReplacementTxFromSheet() {
 // ── Pool vehicle CRUD ────────────────────────────────────────
 function openPoolVehicleModal(plate) {
   _editingPoolPlate = plate || null;
-  ['plate','make','category','own','owner','region','notes','reg','portal','monthly_cost','gps_rfid'].forEach(f => { const el=document.getElementById('pv-'+f); if(el) el.value=''; });
+  ['plate','make','category','own','region','reg','utilization'].forEach(f => { const el=document.getElementById('pv-'+f); if(el) el.value=''; });
   document.getElementById('poolVehicleModalTitle').textContent = plate ? 'Edit Pool Vehicle' : 'Add Pool Vehicle';
   if (plate) {
     const v = getReplacementPool().find(x => x.plate === plate);
@@ -3653,10 +3655,8 @@ function openPoolVehicleModal(plate) {
       document.getElementById('pv-make').value = v.make || '';
       document.getElementById('pv-category').value = v.category || '';
       document.getElementById('pv-own').value = v.own || '';
-      document.getElementById('pv-owner').value = v.owner || '';
       document.getElementById('pv-region').value = v.region || '';
-      document.getElementById('pv-notes').value = v.remarks || '';
-      ['reg','portal','monthly_cost','gps_rfid'].forEach(k=>{ document.getElementById('pv-'+k).value = v[k] || ''; });
+      ['reg','utilization'].forEach(k=>{ document.getElementById('pv-'+k).value = v[k] || ''; });
     }
   }
   document.getElementById('poolVehicleModal').classList.add('open');
@@ -3681,13 +3681,9 @@ async function savePoolVehicle() {
     plate, make,
     category: document.getElementById('pv-category').value.trim(),
     own: document.getElementById('pv-own').value,
-    owner: document.getElementById('pv-owner').value,
     region: document.getElementById('pv-region').value,
-    remarks: document.getElementById('pv-notes').value.trim(),
     reg: document.getElementById('pv-reg').value.trim(),
-    portal: document.getElementById('pv-portal').value.trim(),
-    monthly_cost: document.getElementById('pv-monthly_cost').value,
-    gps_rfid: document.getElementById('pv-gps_rfid').value.trim(),
+    utilization: document.getElementById('pv-utilization').value,
     is_replacement_pool: 'true',
     pool_status: idx>=0 ? (vehicles[idx].pool_status || 'Available') : 'Available',
     status: 'Active',
