@@ -1366,8 +1366,13 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
           <option>Global Direct Renta Car - Sole Proprietorship LLC (Thrifty)</option>
         </select></div>
         <div class="fg"><label>Region</label><select id="pv-region"><option value="">— Select —</option><option>Dubai</option><option>Abu Dhabi</option><option>Al Ain</option><option>Northern Emirates</option><option>Western Region</option></select></div>
+        <div class="fg"><label>Plate Code</label><input type="text" id="pv-reg" placeholder="e.g. Dubai A"></div>
+        <div class="fg"><label>Fuel Company</label><input type="text" id="pv-portal" placeholder="ENOC, ADNOC, EMARAT…"></div>
+        <div class="fg"><label>Monthly Cost (AED)</label><input type="number" id="pv-monthly_cost" placeholder="0"></div>
+        <div class="fg"><label>GPS / RFID</label><select id="pv-gps_rfid"><option value="">— Select —</option><option>GPS</option><option>GPS + RFID</option><option>GPS + Portable RFID Device</option></select></div>
         <div class="fg"><label>Notes</label><input type="text" id="pv-notes"></div>
       </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">Job details (user, project, supervisor, region…) are copied automatically from the main vehicle when this vehicle is swapped in.</div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal('poolVehicleModal')">Cancel</button>
@@ -3639,7 +3644,7 @@ async function syncReplacementTxFromSheet() {
 // ── Pool vehicle CRUD ────────────────────────────────────────
 function openPoolVehicleModal(plate) {
   _editingPoolPlate = plate || null;
-  ['plate','make','category','own','owner','region','notes'].forEach(f => { const el=document.getElementById('pv-'+f); if(el) el.value=''; });
+  ['plate','make','category','own','owner','region','notes','reg','portal','monthly_cost','gps_rfid'].forEach(f => { const el=document.getElementById('pv-'+f); if(el) el.value=''; });
   document.getElementById('poolVehicleModalTitle').textContent = plate ? 'Edit Pool Vehicle' : 'Add Pool Vehicle';
   if (plate) {
     const v = getReplacementPool().find(x => x.plate === plate);
@@ -3651,11 +3656,14 @@ function openPoolVehicleModal(plate) {
       document.getElementById('pv-owner').value = v.owner || '';
       document.getElementById('pv-region').value = v.region || '';
       document.getElementById('pv-notes').value = v.remarks || '';
+      ['reg','portal','monthly_cost','gps_rfid'].forEach(k=>{ document.getElementById('pv-'+k).value = v[k] || ''; });
     }
   }
   document.getElementById('poolVehicleModal').classList.add('open');
 }
 let _editingPoolPlate = null;
+// Job/duty fields that follow the job (copied main → replacement on swap). Vehicle-identity fields stay put.
+const REPL_DUTY_FIELDS = ['job_code','utilization','region','end_user','end_user_id','phone','designation','contract','assigned_project','supervisor'];
 
 async function savePoolVehicle() {
   const plate = document.getElementById('pv-plate').value.trim().toUpperCase();
@@ -3676,6 +3684,10 @@ async function savePoolVehicle() {
     owner: document.getElementById('pv-owner').value,
     region: document.getElementById('pv-region').value,
     remarks: document.getElementById('pv-notes').value.trim(),
+    reg: document.getElementById('pv-reg').value.trim(),
+    portal: document.getElementById('pv-portal').value.trim(),
+    monthly_cost: document.getElementById('pv-monthly_cost').value,
+    gps_rfid: document.getElementById('pv-gps_rfid').value.trim(),
     is_replacement_pool: 'true',
     pool_status: idx>=0 ? (vehicles[idx].pool_status || 'Available') : 'Available',
     status: 'Active',
@@ -3734,6 +3746,8 @@ async function autoRepairStuckSwaps() {
         delete pv.covering_for_plate;
         pv.is_replacement_pool = 'true';
         pv.pool_status = 'Available';
+        let sn = null; try { sn = linkedTx.replOriginalSnapshot ? JSON.parse(linkedTx.replOriginalSnapshot) : null; } catch(e) {}
+        REPL_DUTY_FIELDS.forEach(k => { pv[k] = sn && sn[k] !== undefined ? sn[k] : ''; });
         await apiPost({ action:'upsert', record:pv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
       }
     }
@@ -3907,6 +3921,10 @@ async function saveReplacementTx() {
     delete pv.pool_start; delete pv.pool_end; delete pv.pool_linked_plate;
     pv.status = 'Active';
     pv.covering_for_plate = mainPlate; // shown as a badge in Fleet Master
+    // Save the replacement's own originals, then inherit the main vehicle's job details
+    const snap = {}; REPL_DUTY_FIELDS.forEach(k => { snap[k] = pv[k] === undefined ? '' : pv[k]; });
+    tx.replOriginalSnapshot = JSON.stringify(snap);
+    if (mv) REPL_DUTY_FIELDS.forEach(k => { pv[k] = mv[k] === undefined ? '' : mv[k]; });
   }
   persistVehicles();
   if (mv) await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
@@ -4077,6 +4095,10 @@ async function confirmCloseReplacementTx() {
     delete pv.covering_for_plate;
     pv.is_replacement_pool = 'true';
     pv.pool_status = 'Available';
+    // Temporary replacement returns to the pool clean: restore its own original job fields
+    let snap = null; try { snap = tx.replOriginalSnapshot ? JSON.parse(tx.replOriginalSnapshot) : null; } catch(e) {}
+    if (snap) REPL_DUTY_FIELDS.forEach(k => { pv[k] = snap[k] === undefined ? '' : snap[k]; });
+    else REPL_DUTY_FIELDS.forEach(k => { pv[k] = ''; });
     await apiPost({ action:'upsert', record:pv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
   }
   persistVehicles();
