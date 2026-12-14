@@ -3725,6 +3725,19 @@ async function deletePoolVehicle(plate) {
 // leave behind if it ran while vehicle data hadn't fully loaded) and restores it automatically.
 async function autoRepairStuckSwaps() {
   if (!vehicles || vehicles.length === 0) return; // data not loaded yet — nothing to safely check
+  // Make sure replacements currently standing in carry the right status (covers swaps made before this existed).
+  // Only touches vehicles still showing plain 'Active' or the other replacement status — never a manual status like Under Maintenance.
+  let _synced = 0;
+  for (const t of getReplacementTransactions()) {
+    if (t.status === 'Closed') continue;
+    const want = t.type === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received';
+    const rv = vehicles.find(v => v.plate === t.replacementPlate && v.is_replacement_pool !== 'true');
+    if (rv && rv.status !== want && ['Active','Replacement Veh Received','Permanent Replacement Veh Received'].includes(rv.status)) {
+      rv.status = want; _synced++;
+      await apiPost({ action:'upsert', record:rv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
+    }
+  }
+  if (_synced) { persistVehicles(); renderFleet(); }
   const closedTx = getReplacementTransactions().filter(t => t.status === 'Closed');
   const stuck = vehicles.filter(v => v.pool_role === 'out_of_service' && closedTx.some(t => t.mainVehiclePlate === v.plate));
   if (!stuck.length) return;
@@ -3744,6 +3757,7 @@ async function autoRepairStuckSwaps() {
         delete pv.covering_for_plate;
         pv.is_replacement_pool = 'true';
         pv.pool_status = 'Available';
+        pv.status = 'Active';
         let sn = null; try { sn = linkedTx.replOriginalSnapshot ? JSON.parse(linkedTx.replOriginalSnapshot) : null; } catch(e) {}
         REPL_DUTY_FIELDS.forEach(k => { pv[k] = sn && sn[k] !== undefined ? sn[k] : ''; });
         await apiPost({ action:'upsert', record:pv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
@@ -3919,7 +3933,7 @@ async function saveReplacementTx() {
     delete pv.is_replacement_pool;
     delete pv.pool_status; delete pv.pool_role; delete pv.pool_type;
     delete pv.pool_start; delete pv.pool_end; delete pv.pool_linked_plate;
-    pv.status = 'Active';
+    pv.status = replType === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received';
     pv.covering_for_plate = mainPlate; // shown as a badge in Fleet Master
     // Save the replacement's own originals, then inherit the main vehicle's job details
     const snap = {}; REPL_DUTY_FIELDS.forEach(k => { snap[k] = pv[k] === undefined ? '' : pv[k]; });
@@ -4075,6 +4089,8 @@ async function convertReplacementToPermanent(txId) {
     mv.pool_type = 'Permanent'; mv.pool_end = '';
     await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
   }
+  const cpv = vehicles.find(v => v.plate === tx.replacementPlate);
+  if (cpv) { cpv.status = 'Permanent Replacement Veh Received'; await apiPost({ action:'upsert', record:cpv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }); }
   persistVehicles();
   logChange('fleet','Updated','REPLACEMENT',`${tx.mainVehiclePlate} ↔ ${tx.replacementPlate} converted to Permanent`,[
     {field:'replacement', label:'Converted to Permanent', oldVal:'Temporary', newVal:'Permanent'}
@@ -4123,6 +4139,7 @@ async function confirmCloseReplacementTx() {
     delete pv.covering_for_plate;
     pv.is_replacement_pool = 'true';
     pv.pool_status = 'Available';
+    pv.status = 'Active';
     // Temporary replacement returns to the pool clean: restore its own original job fields
     let snap = null; try { snap = tx.replOriginalSnapshot ? JSON.parse(tx.replOriginalSnapshot) : null; } catch(e) {}
     if (snap) REPL_DUTY_FIELDS.forEach(k => { pv[k] = snap[k] === undefined ? '' : snap[k]; });
