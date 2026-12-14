@@ -794,6 +794,7 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
       <div class="card-head">
         <h3>📋 Replacement Transactions</h3>
         <div class="spacer"></div>
+        <input type="search" id="replTxSearch" placeholder="🔍 Search plate, user…" oninput="replTxPage=1;renderReplacementTransactions()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
         <select id="replTxFilter" onchange="replTxPage=1;renderReplacementTransactions()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
           <option value="">All</option>
           <option value="Active">Active</option>
@@ -821,6 +822,7 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
       <div class="card-head">
         <h3>🚗 Replacement Vehicle Pool</h3>
         <div class="spacer"></div>
+        <input type="search" id="replPoolSearch" placeholder="🔍 Search plate, make…" oninput="renderReplacementPool()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
         <select id="replPoolFilter" onchange="renderReplacementPool()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
           <option value="">All Status</option>
           <option value="Available">Available</option>
@@ -3767,6 +3769,8 @@ function renderReplacementPool() {
   // lives in the Transaction record alone, not in a pool table meant for available/temporary items.
   pool = pool.filter(v => !(v.pool_role === 'out_of_service' && v.pool_type === 'Permanent'));
   if (filter) pool = pool.filter(v => v.pool_status === filter);
+  const pq = (document.getElementById('replPoolSearch')?.value || '').trim().toLowerCase();
+  if (pq) pool = pool.filter(v => [v.plate,v.make,v.category,v.own,v.region,v.pool_linked_plate,v.pool_type].some(x => String(x||'').toLowerCase().includes(pq)));
   noData.style.display = pool.length ? 'none' : 'block';
   const statusColor = { Available:'b-active', Assigned:'b-maint', Expired:'b-termination' };
   tbody.innerHTML = pool.map(v => {
@@ -3958,6 +3962,12 @@ function renderReplacementTransactions() {
     const effStatus = (t.type === 'Permanent' && t.status !== 'Closed') ? 'Permanent' : t.status;
     return effStatus === filter;
   });
+  const q = (document.getElementById('replTxSearch')?.value || '').trim().toLowerCase();
+  if (q) list = list.filter(t => {
+    const mv = vehicles.find(v => v.plate === t.mainVehiclePlate), pv = vehicles.find(v => v.plate === t.replacementPlate);
+    return [t.mainVehiclePlate,t.replacementPlate,t.type,t.status,t.createdBy,t.closedBy,mv?.make,pv?.make,pv?.end_user,mv?.end_user,pv?.assigned_project]
+      .some(x => String(x||'').toLowerCase().includes(q));
+  });
   noData.style.display = list.length ? 'none' : 'block';
   const totalPages = Math.max(1, Math.ceil(list.length / REPL_TX_PAGE_SIZE));
   if (replTxPage > totalPages) replTxPage = totalPages;
@@ -3979,7 +3989,7 @@ function renderReplacementTransactions() {
       <td>${endDateLabel(t)}</td>
       <td><span class="badge ${statusColor[effStatus]||'b-ops'}">${effStatus}</span></td>
       <td title="${t.createdById ? 'User ID: '+t.createdById : ''}">${t.createdBy||'—'}</td>
-      <td>${effStatus === 'Permanent' ? `<span style="font-size:11px;color:#94a3b8;">Permanently assigned</span>` : t.status !== 'Closed' ? `<button class="btn btn-ghost btn-xs" onclick="openCloseReplacementModal('${t.id}')">✓ Close & Return to Pool</button>` : `<span style="font-size:11px;color:#94a3b8;" title="${t.closedById?'User ID: '+t.closedById:''}">Closed by ${t.closedBy||'—'}${t.closedAt?', '+fmtDisplayDateTime(t.closedAt):''}</span>`}</td>
+      <td>${effStatus === 'Permanent' ? `<span style="font-size:11px;color:#94a3b8;">Permanently assigned</span>` : t.status !== 'Closed' ? `<button class="btn btn-ghost btn-xs" onclick="convertReplacementToPermanent('${t.id}')">⇢ Make Permanent</button> <button class="btn btn-ghost btn-xs" onclick="openCloseReplacementModal('${t.id}')">✓ Close & Return to Pool</button>` : `<span style="font-size:11px;color:#94a3b8;" title="${t.closedById?'User ID: '+t.closedById:''}">Closed by ${t.closedBy||'—'}${t.closedAt?', '+fmtDisplayDateTime(t.closedAt):''}</span>`}</td>
     </tr>`;
   }).join('');
 
@@ -4049,6 +4059,28 @@ function openCloseReplacementModal(txId) {
   }
 
   document.getElementById('closeReplTxModal').classList.add('open');
+}
+
+// A temporary replacement that ends up staying for good: convert it in place. The replacement keeps
+// the job details it inherited, the main vehicle stays out of the fleet, and the transaction becomes Permanent.
+async function convertReplacementToPermanent(txId) {
+  const list = getReplacementTransactions();
+  const tx = list.find(t => t.id === txId);
+  if (!tx || tx.status === 'Closed' || tx.type === 'Permanent') return;
+  if (!confirm(`Make ${tx.replacementPlate} the PERMANENT replacement for ${tx.mainVehiclePlate}?\n\n${tx.mainVehiclePlate} will stay out of the fleet and ${tx.replacementPlate} will keep the job details. This can no longer be closed back to the pool.`)) return;
+  tx.type = 'Permanent'; tx.status = 'Permanent'; tx.endDate = '';
+  saveReplacementTransactions(list, [tx]);
+  const mv = vehicles.find(v => v.plate === tx.mainVehiclePlate);
+  if (mv) {
+    mv.pool_type = 'Permanent'; mv.pool_end = '';
+    await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
+  }
+  persistVehicles();
+  logChange('fleet','Updated','REPLACEMENT',`${tx.mainVehiclePlate} ↔ ${tx.replacementPlate} converted to Permanent`,[
+    {field:'replacement', label:'Converted to Permanent', oldVal:'Temporary', newVal:'Permanent'}
+  ]);
+  renderReplacementTransactions(); renderReplacementPool(); updateReplacementAlertBadge();
+  showSuccessToast('✅ Converted to Permanent', 3500);
 }
 
 async function confirmCloseReplacementTx() {
