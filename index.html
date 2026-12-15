@@ -3680,7 +3680,7 @@ async function savePoolVehicle() {
   const dupInMainFleet = vehicles.find(v => v.plate.toUpperCase() === plate && v.is_replacement_pool !== 'true' && v.plate.toUpperCase() !== (_editingPoolPlate||'').toUpperCase());
   if (dupInMainFleet) { alert(`⚠️ "${plate}" already exists as a regular Fleet Master vehicle. A vehicle can't be in both places at once.`); return; }
   const dupInPool = getReplacementPool().find(v => v.plate.toUpperCase() === plate && v.plate.toUpperCase() !== (_editingPoolPlate||'').toUpperCase());
-  if (dupInPool) { alert(`⚠️ "${plate}" is already in the Replacement Pool.`); return; }
+  if (dupInPool) { alert(`⚠️ "${plate}" already exists ${plateLocationText(dupInPool)}.`); return; }
 
   const idx = vehicles.findIndex(v => v.plate === (_editingPoolPlate || plate));
   const record = {
@@ -4467,7 +4467,7 @@ async function saveVehicle() {
   const inputPlate = g('plate').toUpperCase();
   const dupByPlate = vehicles.find(v => v.plate.toUpperCase() === inputPlate && v.plate !== editingVehiclePlate);
   if (dupByPlate) {
-    alert(`⚠️ Plate Number "${inputPlate}" is already registered:\n→ ${dupByPlate.plate} — ${dupByPlate.make||''} (${dupByPlate.status})\n\nPlease use a different plate number.`);
+    alert(`⚠️ Plate Number "${inputPlate}" is already registered ${plateLocationText(dupByPlate)}:\n→ ${dupByPlate.plate} — ${dupByPlate.make||''} (${dupByPlate.status})\n\nPlease use a different plate number.`);
     return;
   }
 
@@ -4860,6 +4860,17 @@ async function deleteDriver(driverId) {
 // ═══════════════════════════════════════════
 // AUTOCOMPLETE
 // ═══════════════════════════════════════════
+// Where does a vehicle record actually live? Pool vehicles and swapped-out mains are hidden from Fleet Master.
+function plateLocationText(v) {
+  if (!v) return '';
+  if (v.is_replacement_pool === 'true') {
+    return v.pool_role === 'out_of_service'
+      ? `swapped out (replaced by ${v.pool_linked_plate||'a pool vehicle'}) — it will return to Fleet Master when that Replacement transaction is closed`
+      : 'in the Replacement Vehicle Pool (Replacement tab)';
+  }
+  return 'in Fleet Master';
+}
+
 function combinePlateFields() {
   const emirate = document.getElementById('v-plate-emirate')?.value || '';
   const num = document.getElementById('v-plate-num')?.value.trim() || '';
@@ -4869,6 +4880,8 @@ function combinePlateFields() {
   const warnEl = document.getElementById('v-plate-dup-warning');
   if (warnEl) {
     const dup = combined && vehicles.some(v => String(v.plate).toUpperCase() === combined.toUpperCase() && v.plate !== editingVehiclePlate);
+    const dv = dup ? vehicles.find(v => String(v.plate).toUpperCase() === combined.toUpperCase() && v.plate !== editingVehiclePlate) : null;
+    if (dv) warnEl.textContent = '⚠ This plate already exists ' + plateLocationText(dv) + '.';
     warnEl.style.display = dup ? 'block' : 'none';
   }
 }
