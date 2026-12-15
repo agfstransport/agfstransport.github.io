@@ -882,7 +882,7 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
 
     <!-- FIELD CONFIGURATION -->
     <div class="section-hd" style="margin-top:24px;"><h2>⚙️ Field Configuration</h2><div class="line"></div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
       <div class="card">
         <div class="card-head"><h3>🚗 Fleet Master Fields</h3></div>
         <div id="fleetFieldConfig"></div>
@@ -894,6 +894,10 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
       <div class="card">
         <div class="card-head"><h3>📜 Permit Fields</h3></div>
         <div id="permitFieldConfig"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>🔄 Replacement Pool Fields</h3></div>
+        <div id="replacementFieldConfig"></div>
       </div>
     </div>
     </div>
@@ -3648,6 +3652,7 @@ async function syncReplacementTxFromSheet() {
 // ── Pool vehicle CRUD ────────────────────────────────────────
 function openPoolVehicleModal(plate) {
   _editingPoolPlate = plate || null;
+  applyReplacementFieldConfigs();
   ['plate','make','category','own','region','reg','utilization'].forEach(f => { const el=document.getElementById('pv-'+f); if(el) el.value=''; });
   document.getElementById('poolVehicleModalTitle').textContent = plate ? 'Edit Pool Vehicle' : 'Add Pool Vehicle';
   if (plate) {
@@ -3737,7 +3742,7 @@ async function autoRepairStuckSwaps() {
       await apiPost({ action:'upsert', record:rv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
     }
   }
-  if (_synced) { persistVehicles(); renderFleet(); }
+  if (_synced) { persistVehicles(); renderFleet(); try{renderDashboard();}catch(e){} }
   const closedTx = getReplacementTransactions().filter(t => t.status === 'Closed');
   const stuck = vehicles.filter(v => v.pool_role === 'out_of_service' && closedTx.some(t => t.mainVehiclePlate === v.plate));
   if (!stuck.length) return;
@@ -3955,7 +3960,7 @@ async function saveReplacementTx() {
   closeModal('replTxModal');
   renderReplacementTransactions();
   renderReplacementPool();
-  renderFleet();
+  renderFleet(); try{renderDashboard();}catch(e){}
   updateReplacementAlertBadge();
   showSuccessToast('✅ Replacement transaction created', 3500);
 }
@@ -4095,7 +4100,7 @@ async function convertReplacementToPermanent(txId) {
   logChange('fleet','Updated','REPLACEMENT',`${tx.mainVehiclePlate} ↔ ${tx.replacementPlate} converted to Permanent`,[
     {field:'replacement', label:'Converted to Permanent', oldVal:'Temporary', newVal:'Permanent'}
   ]);
-  renderReplacementTransactions(); renderReplacementPool(); updateReplacementAlertBadge();
+  renderReplacementTransactions(); renderReplacementPool(); updateReplacementAlertBadge(); try{renderDashboard();}catch(e){}
   showSuccessToast('✅ Converted to Permanent', 3500);
 }
 
@@ -4153,7 +4158,7 @@ async function confirmCloseReplacementTx() {
   ]);
   renderReplacementTransactions();
   renderReplacementPool();
-  renderFleet();
+  renderFleet(); try{renderDashboard();}catch(e){}
   showSuccessToast(mv && pv ? '✅ Closed — vehicles swapped back' : '✅ Transaction closed (one or both vehicle records no longer exist)', 4000);
 }
 
@@ -5225,6 +5230,14 @@ const DRIVER_CONFIGURABLE_FIELDS = [
   { key:'notes',        label:'Notes',                defaultType:'text',   defaultOpts:[] },
 ];
 
+// Replacement Pool form fields. Until customised here, each follows whatever Fleet Master currently uses.
+const REPLACEMENT_CONFIGURABLE_FIELDS = ['make','category','own','region','utilization'].map(k => ({
+  key:k,
+  get label(){ return FLEET_CONFIGURABLE_FIELDS.find(f=>f.key===k).label; },
+  get defaultType(){ const c=getFieldConfig('fleet',k); return c ? c.type : FLEET_CONFIGURABLE_FIELDS.find(f=>f.key===k).defaultType; },
+  get defaultOpts(){ const c=getFieldConfig('fleet',k); return c ? c.options : FLEET_CONFIGURABLE_FIELDS.find(f=>f.key===k).defaultOpts; },
+}));
+
 function getFieldConfig(tracker, key) {
   const all = JSON.parse(localStorage.getItem('agfsFC_' + tracker) || '{}');
   return all[key] || null;
@@ -5248,6 +5261,7 @@ function getAllFieldConfigs() {
     fleet:  JSON.parse(localStorage.getItem('agfsFC_fleet')  || '{}'),
     driver: JSON.parse(localStorage.getItem('agfsFC_driver') || '{}'),
     permit: JSON.parse(localStorage.getItem('agfsFC_permit') || '{}'),
+    replacement: JSON.parse(localStorage.getItem('agfsFC_replacement') || '{}'),
     customCols: {
       fleet:  getCustomCols('fleet'),
       driver: getCustomCols('driver'),
@@ -5274,7 +5288,7 @@ function syncFieldConfigToSheet() {
 // Pull field configs from Sheet on login/sync
 function applyFieldConfigData(data) {
   if (!data) return;
-  ['fleet','driver','permit'].forEach(t => {
+  ['fleet','driver','permit','replacement'].forEach(t => {
     if (data[t]) localStorage.setItem('agfsFC_' + t, JSON.stringify(data[t]));
   });
   if (data.customCols) {
@@ -5334,8 +5348,8 @@ function renderFieldConfigPanel() {
       </div>`;
     }).join('');
   }
-  ['fleet','driver'].forEach(tracker => {
-    const fields = tracker === 'fleet' ? FLEET_CONFIGURABLE_FIELDS : DRIVER_CONFIGURABLE_FIELDS;
+  ['fleet','driver','replacement'].forEach(tracker => {
+    const fields = tracker === 'fleet' ? FLEET_CONFIGURABLE_FIELDS : tracker === 'replacement' ? REPLACEMENT_CONFIGURABLE_FIELDS : DRIVER_CONFIGURABLE_FIELDS;
     const el = document.getElementById(tracker + 'FieldConfig');
     if (!el) return;
     el.innerHTML = fields.map(f => {
@@ -5346,7 +5360,7 @@ function renderFieldConfigPanel() {
         <div style="flex:1;">
           <span style="font-weight:600;font-size:12px;">${f.label}</span>
           <span class="badge ${isCustomised?'b-deployed':'b-ops'}" style="margin-left:8px;font-size:10px;">${type==='select'?'Dropdown':'Free Text'}</span>
-          ${isCustomised?'<span class="badge b-active" style="margin-left:4px;font-size:10px;">Customised</span>':''}
+          ${isCustomised?'<span class="badge b-active" style="margin-left:4px;font-size:10px;">Customised</span>':(tracker==='replacement'?'<span style="margin-left:6px;font-size:10px;color:#94a3b8;">same as Fleet Master</span>':'')}
           ${type==='select' ? `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">${(cfg?cfg.options:f.defaultOpts).join(' · ')}</div>` : ''}
         </div>
         <button class="btn btn-ghost btn-xs" onclick="openFieldConfig('${tracker}','${f.key}')">✎ Edit</button>
@@ -5358,7 +5372,7 @@ function renderFieldConfigPanel() {
 let _fcTracker = '', _fcKey = '';
 function openFieldConfig(tracker, key) {
   _fcTracker = tracker; _fcKey = key;
-  const fields = tracker === 'fleet' ? FLEET_CONFIGURABLE_FIELDS : tracker === 'permit' ? PERMIT_CONFIGURABLE_FIELDS : DRIVER_CONFIGURABLE_FIELDS;
+  const fields = tracker === 'fleet' ? FLEET_CONFIGURABLE_FIELDS : tracker === 'permit' ? PERMIT_CONFIGURABLE_FIELDS : tracker === 'replacement' ? REPLACEMENT_CONFIGURABLE_FIELDS : DRIVER_CONFIGURABLE_FIELDS;
   const def    = fields.find(f => f.key === key);
   const cfg    = getFieldConfig(tracker, key);
   const type   = cfg ? cfg.type : def.defaultType;
@@ -5393,6 +5407,28 @@ function resetFieldConfig() {
   closeModal('fieldConfigModal');
   renderFieldConfigPanel();
   applyFieldConfigs();
+}
+
+// Pool Vehicle form: use Replacement config if set, otherwise follow Fleet Master's current options
+function applyReplacementFieldConfigs() {
+  REPLACEMENT_CONFIGURABLE_FIELDS.forEach(f => {
+    const el = document.getElementById('pv-' + f.key);
+    if (!el) return;
+    const cfg  = getFieldConfig('replacement', f.key);
+    const type = cfg ? cfg.type : f.defaultType;
+    const opts = cfg ? cfg.options : f.defaultOpts;
+    const cur = el.value;
+    if (type === 'select') {
+      let sel = el;
+      if (el.tagName !== 'SELECT') { sel = document.createElement('select'); sel.id = el.id; sel.className = el.className; el.parentNode.replaceChild(sel, el); }
+      const list = (cur && !opts.includes(cur)) ? [...opts, cur] : opts;
+      sel.innerHTML = '<option value="">— Select —</option>' + list.map(o=>`<option>${o}</option>`).join('');
+      sel.value = cur;
+    } else if (el.tagName === 'SELECT') {
+      const inp = document.createElement('input'); inp.type='text'; inp.id = el.id; inp.className = el.className; inp.value = cur;
+      el.parentNode.replaceChild(inp, el);
+    }
+  });
 }
 
 // Apply field configs to tracker modals — converts text inputs ↔ selects on the fly
@@ -5436,6 +5472,8 @@ function applyFieldConfigs() {
       el.parentNode.replaceChild(inp, el);
     }
   });
+
+  applyReplacementFieldConfigs();
 
   // Driver fields
   DRIVER_CONFIGURABLE_FIELDS.forEach(f => {
