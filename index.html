@@ -4466,12 +4466,21 @@ async function saveVehicle() {
   // Duplicate check — plate number only (plate code like "20 AA" can be shared across vehicles)
   const inputPlate = g('plate').toUpperCase();
   const dupByPlate = vehicles.find(v => v.plate.toUpperCase() === inputPlate && v.plate !== editingVehiclePlate);
-  if (dupByPlate) {
+  // A plate that was permanently replaced is retired — its old record is only kept hidden for history.
+  // An admin may register that plate again as a brand-new vehicle; the retired record is removed first.
+  const isAdmin = currentUser?.role === 'admin';
+  const isRetired = dupByPlate && dupByPlate.is_replacement_pool === 'true' && dupByPlate.pool_role === 'out_of_service' && dupByPlate.pool_type === 'Permanent';
+  if (isRetired) {
+    if (!isAdmin) { alert(`⚠️ "${inputPlate}" was permanently replaced (by ${dupByPlate.pool_linked_plate||'another vehicle'}) and is retired. Only an admin can register it again.`); return; }
+    if (!confirm(`"${inputPlate}" was permanently replaced by ${dupByPlate.pool_linked_plate||'another vehicle'} and is no longer in the fleet.\n\nRegister it again as a NEW vehicle? The old retired record will be removed (the Replacement transaction history stays).`)) return;
+    vehicles = vehicles.filter(x => x !== dupByPlate);
+    persistVehicles();
+    await apiPost({ action:'delete', plate: dupByPlate.plate, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
+  } else if (dupByPlate) {
     alert(`⚠️ Plate Number "${inputPlate}" is already registered ${plateLocationText(dupByPlate)}:\n→ ${dupByPlate.plate} — ${dupByPlate.make||''} (${dupByPlate.status})\n\nPlease use a different plate number.`);
     return;
   }
 
-  const isAdmin = currentUser?.role === 'admin';
 
   // Also check pending approval queue for duplicates
   const pendingDup = getRequests().find(r =>
@@ -4881,7 +4890,8 @@ function combinePlateFields() {
   if (warnEl) {
     const dup = combined && vehicles.some(v => String(v.plate).toUpperCase() === combined.toUpperCase() && v.plate !== editingVehiclePlate);
     const dv = dup ? vehicles.find(v => String(v.plate).toUpperCase() === combined.toUpperCase() && v.plate !== editingVehiclePlate) : null;
-    if (dv) warnEl.textContent = '⚠ This plate already exists ' + plateLocationText(dv) + '.';
+    const retired = dv && dv.is_replacement_pool === 'true' && dv.pool_role === 'out_of_service' && dv.pool_type === 'Permanent';
+    if (dv) warnEl.textContent = retired ? 'ℹ This plate was permanently replaced (retired). An admin can register it again as a new vehicle on save.' : '⚠ This plate already exists ' + plateLocationText(dv) + '.';
     warnEl.style.display = dup ? 'block' : 'none';
   }
 }
