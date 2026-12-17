@@ -594,7 +594,6 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
         <button class="btn btn-primary btn-sm" onclick="openVehicleModal()">+ Add Vehicle</button>
         <button class="btn btn-ghost btn-sm" onclick="openImportModal('fleet')">⬆ Import CSV</button>
         <button class="btn btn-ghost btn-sm" onclick="exportFleetCSV()">⬇ Export CSV</button>
-        <button class="btn btn-ghost btn-sm admin-only" onclick="backfillVehicleIDs()" title="Assign AG#### IDs to any vehicle that doesn't have one yet">🆔 Backfill Vehicle IDs</button>
         <div class="col-toggle-wrap">
           <button class="btn btn-ghost btn-sm" onclick="toggleColMenu('fleet')" style="gap:5px;">⊞ Columns ▾</button>
           <div class="col-toggle-drop" id="fleetColDrop">
@@ -6030,22 +6029,6 @@ function generateVehicleUID() {
 
 // One-time (repeatable/safe) backfill: assigns AG#### IDs to any existing vehicle that doesn't have one yet.
 // Order is by plate, alphabetically, for a stable and predictable assignment.
-async function backfillVehicleIDs() {
-  if (currentUser?.role !== 'admin') return;
-  const missing = vehicles.filter(v => !v.vehicle_uid).sort((a,b) => String(a.plate).localeCompare(String(b.plate)));
-  if (!missing.length) { alert('Every vehicle already has a Vehicle ID.'); return; }
-  if (!confirm(`Assign Vehicle IDs to ${missing.length} vehicle(s) that don't have one yet?\n\nIDs will be assigned in plate order, starting from AG${String(getVehicleIdCounter()+1).padStart(4,'0')}.`)) return;
-  missing.forEach(v => { v.vehicle_uid = generateVehicleUID(); });
-  persistVehicles();
-  renderFleet(); // show the new IDs locally right away
-  // One batch request for all vehicles — fast and reliable, no more grinding through
-  // hundreds of individual sequential saves.
-  await apiPost({ action:'batch_upsert', records:missing, meta:{ submitterName:currentUser.name, submitterId:currentUser.id } });
-  logChange('fleet','Updated','BULK',`Backfilled Vehicle IDs for ${missing.length} vehicles`,[
-    {field:'vehicle_uid', label:'Vehicle ID Backfill', oldVal:'—', newVal:`${missing.length} vehicles assigned AG#### IDs`}
-  ]);
-  showSuccessToast(`✅ Assigned Vehicle IDs to ${missing.length} vehicle(s) — saved to Sheet`, 4000);
-}
 
 function notifyByRole(role, title, message, type) {
   getUsers().filter(u => u.role === role && u.active !== false).forEach(u => {
