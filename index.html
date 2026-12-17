@@ -3728,6 +3728,18 @@ async function deletePoolVehicle(plate) {
 // Runs silently on every load — no dialogs, no confirmation. Finds any vehicle stuck "swapped
 // out" whose transaction already shows Closed (the exact inconsistency closeReplacementTx could
 // leave behind if it ran while vehicle data hadn't fully loaded) and restores it automatically.
+// Find a vehicle by plate, tolerating case/spacing/dash differences and a missing emirate prefix (e.g. "57643" vs "DXB-57643")
+function findVehicleLoose(plate) {
+  const exact = vehicles.find(v => v.plate === plate);
+  if (exact) return exact;
+  const n = x => String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const target = n(plate); if (!target) return null;
+  const norm = vehicles.filter(v => n(v.plate) === target);
+  if (norm.length === 1) return norm[0];
+  const suffix = vehicles.filter(v => { const vp = n(v.plate); return vp.endsWith(target) || target.endsWith(vp); });
+  return suffix.length === 1 ? suffix[0] : null;
+}
+
 async function autoRepairStuckSwaps() {
   if (!vehicles || vehicles.length === 0) return; // data not loaded yet — nothing to safely check
   // Any open transaction's main vehicle must be out of Fleet Master. Repairs swaps that were converted/created
@@ -3744,11 +3756,13 @@ async function autoRepairStuckSwaps() {
       await apiPost({ action:'upsert', record:mv0, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
     }
   }
+  const _missing = [];
   // ...and its replacement must be standing in Fleet Master, carrying the main vehicle's job details.
   for (const t of getReplacementTransactions()) {
     if (t.status === 'Closed') continue;
-    const pv0 = vehicles.find(v => v.plate === t.replacementPlate);
-    const mv1 = vehicles.find(v => v.plate === t.mainVehiclePlate);
+    const pv0 = findVehicleLoose(t.replacementPlate);
+    const mv1 = findVehicleLoose(t.mainVehiclePlate);
+    if (!pv0) { _missing.push(t.replacementPlate); continue; }
     const pvIsMainElsewhere = getReplacementTransactions().some(x => x.id !== t.id && x.status !== 'Closed' && x.mainVehiclePlate === t.replacementPlate);
     if (pv0 && pv0.is_replacement_pool === 'true' && !pvIsMainElsewhere) {
       if (!t.replOriginalSnapshot) { const sn = {}; REPL_DUTY_FIELDS.forEach(k => { sn[k] = pv0[k] === undefined ? '' : pv0[k]; }); t.replOriginalSnapshot = JSON.stringify(sn); }
@@ -3761,6 +3775,7 @@ async function autoRepairStuckSwaps() {
       await apiPost({ action:'upsert', record:pv0, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
     }
   }
+  if (_missing.length) { console.warn('Replacement vehicle(s) not found in Fleet Master or Pool:', _missing); try { showSuccessToast('⚠️ Replacement vehicle not found in records: ' + [...new Set(_missing)].join(', '), 7000); } catch(e) {} }
   if (_healed) { persistVehicles(); renderFleet(); renderReplacementPool(); try{renderDashboard();}catch(e){} }
   // Make sure replacements currently standing in carry the right status (covers swaps made before this existed).
   // Only touches vehicles still showing plain 'Active' or the other replacement status — never a manual status like Under Maintenance.
