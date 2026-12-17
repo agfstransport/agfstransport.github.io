@@ -4256,7 +4256,7 @@ function exportColoredExcel(filename, cols, data, dateKeys) {
 }
 
 function exportFleetColored() {
-  const cols = getAllCols('fleet', true);
+  const cols = getAllCols('fleet');
   exportColoredExcel('AGFS_Fleet_' + fmtDate(), cols, getFilteredFleet());
 }
 function exportDriversColored() {
@@ -6836,7 +6836,7 @@ function generateReport(type) {
   const customDriverColMap = Object.fromEntries(getCustomCols('driver').map(c => [c.key, c.label]));
   const colLabel = k => driverGrpMap[k] || fleetColMap[k] || drvColMap[k] || permitColMap[k] || customFleetColMap[k] || customDriverColMap[k] || k.replace(/_/g,' ').toUpperCase();
 
-  if (type==='fleet-full')   { data=vehicles; cols=['plate','reg','make','category','own','portal','end_user','end_user_id','designation','phone','region','job_code','gps_rfid','status','utilization','remarks'].filter(k=>!getRemovedBaseCols('fleet').includes(k)).concat(getCustomCols('fleet').map(c=>c.key)); title='Full Fleet Export'; }
+  if (type==='fleet-full')   { data=vehicles; cols=['plate','reg','make','category','own','portal','end_user','end_user_id','designation','phone','region','job_code','gps_rfid','status','utilization','remarks'].filter(k=>getAllCols('fleet').some(c=>c.key===k)).concat(getCustomCols('fleet').map(c=>c.key)); title='Full Fleet Export'; }
   if (type==='driver-full')  { data=drivers;  cols=['name','driver_id','contact','driver_type','vehicle_plate','assign_date','status','location','lic_no','driver_class','lic_expiry','notes'].filter(k=>!getRemovedBaseCols('driver').includes(k)).concat(getCustomCols('driver').map(c=>c.key)); title='Full Driver Export'; }
   if (type==='deployed')     { data=vehicles.filter(v=>v.status==='Deployed');           cols=['plate','make','end_user','end_user_id','phone','region','job_code']; title='Deployed Vehicles'; }
   if (type==='maintenance')  { data=vehicles.filter(v=>v.status==='Under Maintenance');  cols=['plate','make','end_user','region','remarks']; title='Under Maintenance'; }
@@ -6997,7 +6997,7 @@ function exportCurrentReportColored() {
 
 function exportFleetCSV() {
   const data = getFilteredFleet();
-  const cols = getAllCols('fleet', true);
+  const cols = getAllCols('fleet');
   const keys = cols.map(c => c.key);
   const headers = cols.map(c => c.label);
   const csv = [headers.join(','), ...data.map(r=>keys.map(k=>{
