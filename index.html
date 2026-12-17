@@ -3730,6 +3730,20 @@ async function deletePoolVehicle(plate) {
 // leave behind if it ran while vehicle data hadn't fully loaded) and restores it automatically.
 async function autoRepairStuckSwaps() {
   if (!vehicles || vehicles.length === 0) return; // data not loaded yet — nothing to safely check
+  // Any open transaction's main vehicle must be out of Fleet Master. Repairs swaps that were converted/created
+  // while the vehicle record was in an inconsistent state (e.g. Permanent conversion that left the old vehicle visible).
+  let _healed = 0;
+  for (const t of getReplacementTransactions()) {
+    if (t.status === 'Closed') continue;
+    const mv0 = vehicles.find(v => v.plate === t.mainVehiclePlate);
+    if (mv0 && mv0.is_replacement_pool !== 'true') {
+      mv0.is_replacement_pool = 'true'; mv0.pool_status = 'Assigned'; mv0.pool_role = 'out_of_service';
+      mv0.pool_linked_plate = t.replacementPlate; mv0.pool_type = t.type; mv0.pool_start = t.startDate; mv0.pool_end = t.endDate || '';
+      _healed++;
+      await apiPost({ action:'upsert', record:mv0, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
+    }
+  }
+  if (_healed) { persistVehicles(); renderFleet(); try{renderDashboard();}catch(e){} }
   // Make sure replacements currently standing in carry the right status (covers swaps made before this existed).
   // Only touches vehicles still showing plain 'Active' or the other replacement status — never a manual status like Under Maintenance.
   let _synced = 0;
@@ -4091,6 +4105,9 @@ async function convertReplacementToPermanent(txId) {
   saveReplacementTransactions(list, [tx]);
   const mv = vehicles.find(v => v.plate === tx.mainVehiclePlate);
   if (mv) {
+    // Enforce the full "out of fleet" state, not just the type — so it leaves Fleet Master no matter what state it was in
+    mv.is_replacement_pool = 'true'; mv.pool_status = 'Assigned'; mv.pool_role = 'out_of_service';
+    mv.pool_linked_plate = tx.replacementPlate; mv.pool_start = mv.pool_start || tx.startDate;
     mv.pool_type = 'Permanent'; mv.pool_end = '';
     await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
   }
@@ -4100,7 +4117,7 @@ async function convertReplacementToPermanent(txId) {
   logChange('fleet','Updated','REPLACEMENT',`${tx.mainVehiclePlate} ↔ ${tx.replacementPlate} converted to Permanent`,[
     {field:'replacement', label:'Converted to Permanent', oldVal:'Temporary', newVal:'Permanent'}
   ]);
-  renderReplacementTransactions(); renderReplacementPool(); updateReplacementAlertBadge(); try{renderDashboard();}catch(e){}
+  renderReplacementTransactions(); renderReplacementPool(); renderFleet(); updateReplacementAlertBadge(); try{renderDashboard();}catch(e){}
   showSuccessToast('✅ Converted to Permanent', 3500);
 }
 
@@ -4475,6 +4492,9 @@ async function saveVehicle() {
     if (!confirm(`"${inputPlate}" was permanently replaced by ${dupByPlate.pool_linked_plate||'another vehicle'} and is no longer in the fleet.\n\nRegister it again as a NEW vehicle? The old retired record will be removed (the Replacement transaction history stays).`)) return;
     vehicles = vehicles.filter(x => x !== dupByPlate);
     persistVehicles();
+    { const txs = getReplacementTransactions(); const open = txs.filter(t => t.mainVehiclePlate === dupByPlate.plate && t.type === 'Permanent' && t.status !== 'Closed');
+      open.forEach(t => { t.status = 'Closed'; t.closedBy = currentUser?.name||''; t.closedById = currentUser?.id||''; t.closedAt = new Date().toISOString(); });
+      if (open.length) saveReplacementTransactions(txs, open); }
     await apiPost({ action:'delete', plate: dupByPlate.plate, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
   } else if (dupByPlate) {
     alert(`⚠️ Plate Number "${inputPlate}" is already registered ${plateLocationText(dupByPlate)}:\n→ ${dupByPlate.plate} — ${dupByPlate.make||''} (${dupByPlate.status})\n\nPlease use a different plate number.`);
