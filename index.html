@@ -3743,7 +3743,23 @@ async function autoRepairStuckSwaps() {
       await apiPost({ action:'upsert', record:mv0, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
     }
   }
-  if (_healed) { persistVehicles(); renderFleet(); try{renderDashboard();}catch(e){} }
+  // ...and its replacement must be standing in Fleet Master, carrying the main vehicle's job details.
+  for (const t of getReplacementTransactions()) {
+    if (t.status === 'Closed') continue;
+    const pv0 = vehicles.find(v => v.plate === t.replacementPlate);
+    const mv1 = vehicles.find(v => v.plate === t.mainVehiclePlate);
+    if (pv0 && pv0.is_replacement_pool === 'true' && pv0.pool_role !== 'out_of_service') {
+      if (!t.replOriginalSnapshot) { const sn = {}; REPL_DUTY_FIELDS.forEach(k => { sn[k] = pv0[k] === undefined ? '' : pv0[k]; }); t.replOriginalSnapshot = JSON.stringify(sn); }
+      delete pv0.is_replacement_pool; delete pv0.pool_status; delete pv0.pool_role; delete pv0.pool_type;
+      delete pv0.pool_start; delete pv0.pool_end; delete pv0.pool_linked_plate;
+      pv0.covering_for_plate = t.mainVehiclePlate;
+      pv0.status = t.type === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received';
+      if (mv1) REPL_DUTY_FIELDS.forEach(k => { pv0[k] = mv1[k] === undefined ? '' : mv1[k]; });
+      _healed++;
+      await apiPost({ action:'upsert', record:pv0, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
+    }
+  }
+  if (_healed) { persistVehicles(); renderFleet(); renderReplacementPool(); try{renderDashboard();}catch(e){} }
   // Make sure replacements currently standing in carry the right status (covers swaps made before this existed).
   // Only touches vehicles still showing plain 'Active' or the other replacement status — never a manual status like Under Maintenance.
   let _synced = 0;
@@ -3758,7 +3774,8 @@ async function autoRepairStuckSwaps() {
   }
   if (_synced) { persistVehicles(); renderFleet(); try{renderDashboard();}catch(e){} }
   const closedTx = getReplacementTransactions().filter(t => t.status === 'Closed');
-  const stuck = vehicles.filter(v => v.pool_role === 'out_of_service' && closedTx.some(t => t.mainVehiclePlate === v.plate));
+  const openTx = getReplacementTransactions().filter(t => t.status !== 'Closed');
+  const stuck = vehicles.filter(v => v.pool_role === 'out_of_service' && closedTx.some(t => t.mainVehiclePlate === v.plate) && !openTx.some(t => t.mainVehiclePlate === v.plate));
   if (!stuck.length) return;
 
   for (const mv of stuck) {
@@ -3772,7 +3789,7 @@ async function autoRepairStuckSwaps() {
     // Also make sure the replacement vehicle that was covering it is properly back in the pool as Available
     if (linkedTx) {
       const pv = vehicles.find(v => v.plate === linkedTx.replacementPlate);
-      if (pv && pv.pool_status !== 'Available') {
+      if (pv && pv.pool_status !== 'Available' && !openTx.some(t => t.replacementPlate === pv.plate)) {
         delete pv.covering_for_plate;
         pv.is_replacement_pool = 'true';
         pv.pool_status = 'Available';
@@ -3912,6 +3929,10 @@ async function saveReplacementTx() {
   // Rule: replacement vehicle must currently be Available (re-check — someone else may have taken it)
   const poolVeh = getReplacementPool().find(v => v.plate === replPlate);
   if (!poolVeh || poolVeh.pool_status !== 'Available') return showErr('That replacement vehicle is no longer Available. Please pick another.');
+
+  // Rule: the main vehicle must not already be out of service under another open transaction
+  const mainBusy = getReplacementTransactions().find(t => t.mainVehiclePlate === mainPlate && t.status !== 'Closed');
+  if (mainBusy) return showErr(`${mainPlate} already has an open replacement (${mainBusy.type}, covered by ${mainBusy.replacementPlate}). Close or convert that one first.`);
 
   // Rule: no overlapping replacement periods for the same replacement vehicle
   const existingTx = getReplacementTransactions().filter(t => t.replacementPlate === replPlate && t.status !== 'Closed');
@@ -4150,14 +4171,18 @@ async function confirmCloseReplacementTx() {
   tx.closedAt = new Date().toISOString();
   saveReplacementTransactions(list, [tx]);
 
-  if (mv) {
+  // Another still-open transaction may hold these vehicles (e.g. a Permanent swap on the same pair) — never undo that one.
+  const otherOpen = getReplacementTransactions().filter(t => t.id !== tx.id && t.status !== 'Closed');
+  const mvHeld = otherOpen.some(t => t.mainVehiclePlate === tx.mainVehiclePlate);
+  const pvHeld = otherOpen.some(t => t.replacementPlate === tx.replacementPlate);
+  if (mv && !mvHeld) {
     delete mv.is_replacement_pool;
     delete mv.pool_status; delete mv.pool_role; delete mv.pool_type;
     delete mv.pool_start; delete mv.pool_end; delete mv.pool_linked_plate;
     mv.status = tx.mainVehiclePriorStatus || mv.status || 'Active'; // restore exactly what it was before the swap
     await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
   }
-  if (pv) {
+  if (pv && !pvHeld) {
     delete pv.covering_for_plate;
     pv.is_replacement_pool = 'true';
     pv.pool_status = 'Available';
