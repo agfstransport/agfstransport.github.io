@@ -2845,8 +2845,10 @@ function saveRemovedBaseCols(tracker, keys) {
   localStorage.setItem('agfsRemovedBaseCols_' + tracker, JSON.stringify(keys));
   syncFieldConfigToSheet(); // push so all users/devices see the removed/restored column
 }
-function getAllCols(tracker) {
-  const removed  = getRemovedBaseCols(tracker);
+function getAllCols(tracker, includeFixedHidden) {
+  // Columns retired from the Fleet Master table for everyone (the fields still exist in the vehicle form/data)
+  const FIXED_HIDDEN = tracker === 'fleet' ? ['portal','monthly_cost','contract','designation','vehicle_uid'] : [];
+  const removed  = [...getRemovedBaseCols(tracker), ...(includeFixedHidden ? [] : FIXED_HIDDEN)];
   const base     = (tracker === 'fleet' ? FLEET_COLS : DRIVER_COLS).filter(c => !removed.includes(c.key));
   const baseKeys = new Set(base.map(c => c.key));
   const custom   = getCustomCols(tracker).filter(c => !baseKeys.has(c.key)).map(c => ({ key:c.key, label:c.label, custom:true }));
@@ -4207,7 +4209,7 @@ function exportColoredExcel(filename, cols, data, dateKeys) {
 }
 
 function exportFleetColored() {
-  const cols = getAllCols('fleet');
+  const cols = getAllCols('fleet', true);
   exportColoredExcel('AGFS_Fleet_' + fmtDate(), cols, getFilteredFleet());
 }
 function exportDriversColored() {
@@ -6961,7 +6963,7 @@ function exportCurrentReportColored() {
 
 function exportFleetCSV() {
   const data = getFilteredFleet();
-  const cols = getAllCols('fleet');
+  const cols = getAllCols('fleet', true);
   const keys = cols.map(c => c.key);
   const headers = cols.map(c => c.label);
   const csv = [headers.join(','), ...data.map(r=>keys.map(k=>{
