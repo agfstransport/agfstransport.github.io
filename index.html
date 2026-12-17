@@ -2801,10 +2801,9 @@ function getVisibleCols(tracker) {
   // Custom columns default to visible for everyone, so a column another user created shows up
   // as soon as it syncs, without each person having to manually check it on.
   getCustomCols(tracker).forEach(c => { defaults[c.key] = true; });
-  if (!stored) return defaults;
-  const parsed = JSON.parse(stored);
-  // Merge defaults for any new base/custom cols not yet in stored
-  return { ...defaults, ...parsed };
+  // Every column is visible for every user — no per-browser hiding (old saved preferences are ignored)
+  getAllCols(tracker).forEach(c => { defaults[c.key] = true; });
+  return defaults;
 }
 function saveVisibleCols(tracker, cols) {
   localStorage.setItem('agfsCols_' + tracker, JSON.stringify(cols));
