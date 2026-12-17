@@ -3164,7 +3164,7 @@ function renderFleet() {
     if (key==='status') {
       const pendingTag = pendingStatusPlates.has(v.plate) ? ` <span class="badge b-maint" title="Status change request pending approval">⏳ Pending</span>` : '';
       const replTx = activeReplByReplacement.get(v.plate);
-      const replTag = replTx ? ` <span class="badge b-active" title="${replTx.type} replacement, started ${fmtDisplayDate(replTx.startDate)}${replTx.endDate?', until '+fmtDisplayDate(replTx.endDate):''}" style="cursor:pointer;" onclick="switchTab('replacement')">🔄 Covering for ${replTx.mainVehiclePlate}</span>` : '';
+      const replTag = replTx ? ` <span class="badge b-active" title="${replTx.type} replacement, started ${fmtDisplayDate(replTx.startDate)}${replTx.endDate?', until '+fmtDisplayDate(replTx.endDate):''}" style="cursor:pointer;" onclick="switchTab('replacement')">${replTx.type==='Permanent' ? '🔁 Replaced ' : '🔄 Covering for '}${replTx.mainVehiclePlate}</span>` : '';
       return `<span class="badge ${statusBadge[v.status]||'b-ops'}">${v.status}</span>${pendingTag}${replTag}`;
     }
     if (key==='utilization') return v.utilization ? `<span class="badge ${utilBadge[v.utilization]||'b-ops'}">${v.utilization}</span>` : '—';
@@ -3736,6 +3736,7 @@ async function autoRepairStuckSwaps() {
   for (const t of getReplacementTransactions()) {
     if (t.status === 'Closed') continue;
     const mv0 = vehicles.find(v => v.plate === t.mainVehiclePlate);
+    if (mv0 && t.type === 'Permanent') { await retireMainVehicle(t, mv0); saveReplacementTransactions(getReplacementTransactions().map(x => x.id===t.id ? t : x), [t]); _healed++; continue; }
     if (mv0 && mv0.is_replacement_pool !== 'true') {
       mv0.is_replacement_pool = 'true'; mv0.pool_status = 'Assigned'; mv0.pool_role = 'out_of_service';
       mv0.pool_linked_plate = t.replacementPlate; mv0.pool_type = t.type; mv0.pool_start = t.startDate; mv0.pool_end = t.endDate || '';
@@ -3960,7 +3961,7 @@ async function saveReplacementTx() {
   const pv = poolVeh; // the replacement vehicle object, already looked up and validated above
   tx.mainVehiclePriorStatus = mv?.status || 'Active';
 
-  if (mv) {
+  if (mv && replType !== 'Permanent') {
     mv.is_replacement_pool = 'true';
     mv.pool_status = 'Assigned';
     mv.pool_role = 'out_of_service'; // sitting in the pool because it's being covered, not because it's spare
@@ -3981,7 +3982,8 @@ async function saveReplacementTx() {
     if (mv) REPL_DUTY_FIELDS.forEach(k => { pv[k] = mv[k] === undefined ? '' : mv[k]; });
   }
   persistVehicles();
-  if (mv) await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
+  if (mv && replType === 'Permanent') await retireMainVehicle(tx, mv);
+  else if (mv) await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
   if (pv) await apiPost({ action:'upsert', record:pv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
 
   const txList = getReplacementTransactions();
@@ -4036,7 +4038,7 @@ function renderReplacementTransactions() {
     const effStatus = (t.type === 'Permanent' && t.status !== 'Closed') ? 'Permanent' : t.status;
     return `
     <tr>
-      <td><strong>${t.mainVehiclePlate}</strong></td>
+      <td><strong${t.mainVehicleSnapshot?` title="${(()=>{try{const o=JSON.parse(t.mainVehicleSnapshot);return [o.make,o.category,o.own,o.region,o.end_user].filter(Boolean).join(' · ').replace(/"/g,'')}catch(e){return ''}})()}"`:''}>${t.mainVehiclePlate}</strong></td>
       <td>${t.replacementPlate}</td>
       <td>${t.type}</td>
       <td>${fmtDisplayDate(t.startDate)}</td>
@@ -4115,23 +4117,27 @@ function openCloseReplacementModal(txId) {
   document.getElementById('closeReplTxModal').classList.add('open');
 }
 
+// Permanent swap: the main vehicle leaves the system entirely. Its full record is kept on the transaction for reference.
+async function retireMainVehicle(tx, mv) {
+  if (!mv) return;
+  try { tx.mainVehicleSnapshot = JSON.stringify(Object.fromEntries(Object.entries(mv).filter(([k]) => !/^pool_|^is_replacement_pool$|^covering_for_plate$/.test(k)))); } catch(e) {}
+  vehicles = vehicles.filter(x => x !== mv);
+  persistVehicles();
+  await apiPost({ action:'delete', plate: mv.plate, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
+}
+
 // A temporary replacement that ends up staying for good: convert it in place. The replacement keeps
 // the job details it inherited, the main vehicle stays out of the fleet, and the transaction becomes Permanent.
 async function convertReplacementToPermanent(txId) {
   const list = getReplacementTransactions();
   const tx = list.find(t => t.id === txId);
   if (!tx || tx.status === 'Closed' || tx.type === 'Permanent') return;
-  if (!confirm(`Make ${tx.replacementPlate} the PERMANENT replacement for ${tx.mainVehiclePlate}?\n\n${tx.mainVehiclePlate} will stay out of the fleet and ${tx.replacementPlate} will keep the job details. This can no longer be closed back to the pool.`)) return;
+  if (!confirm(`Make ${tx.replacementPlate} the PERMANENT replacement for ${tx.mainVehiclePlate}?\n\n${tx.mainVehiclePlate} will be REMOVED from Fleet Master (kept only as a record in this transaction) and ${tx.replacementPlate} stays in Fleet Master with the job details. This can't be undone.`)) return;
   tx.type = 'Permanent'; tx.status = 'Permanent'; tx.endDate = '';
   saveReplacementTransactions(list, [tx]);
   const mv = vehicles.find(v => v.plate === tx.mainVehiclePlate);
-  if (mv) {
-    // Enforce the full "out of fleet" state, not just the type — so it leaves Fleet Master no matter what state it was in
-    mv.is_replacement_pool = 'true'; mv.pool_status = 'Assigned'; mv.pool_role = 'out_of_service';
-    mv.pool_linked_plate = tx.replacementPlate; mv.pool_start = mv.pool_start || tx.startDate;
-    mv.pool_type = 'Permanent'; mv.pool_end = '';
-    await apiPost({ action:'upsert', record:mv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
-  }
+  await retireMainVehicle(tx, mv);
+  saveReplacementTransactions(list, [tx]);
   const cpv = vehicles.find(v => v.plate === tx.replacementPlate);
   if (cpv) { cpv.status = 'Permanent Replacement Veh Received'; await apiPost({ action:'upsert', record:cpv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }); }
   persistVehicles();
