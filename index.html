@@ -3749,7 +3749,8 @@ async function autoRepairStuckSwaps() {
     if (t.status === 'Closed') continue;
     const pv0 = vehicles.find(v => v.plate === t.replacementPlate);
     const mv1 = vehicles.find(v => v.plate === t.mainVehiclePlate);
-    if (pv0 && pv0.is_replacement_pool === 'true' && pv0.pool_role !== 'out_of_service') {
+    const pvIsMainElsewhere = getReplacementTransactions().some(x => x.id !== t.id && x.status !== 'Closed' && x.mainVehiclePlate === t.replacementPlate);
+    if (pv0 && pv0.is_replacement_pool === 'true' && !pvIsMainElsewhere) {
       if (!t.replOriginalSnapshot) { const sn = {}; REPL_DUTY_FIELDS.forEach(k => { sn[k] = pv0[k] === undefined ? '' : pv0[k]; }); t.replOriginalSnapshot = JSON.stringify(sn); }
       delete pv0.is_replacement_pool; delete pv0.pool_status; delete pv0.pool_role; delete pv0.pool_type;
       delete pv0.pool_start; delete pv0.pool_end; delete pv0.pool_linked_plate;
