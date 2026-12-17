@@ -3762,7 +3762,22 @@ async function autoRepairStuckSwaps() {
     if (t.status === 'Closed') continue;
     const pv0 = findVehicleLoose(t.replacementPlate);
     const mv1 = findVehicleLoose(t.mainVehiclePlate);
-    if (!pv0) { _missing.push(t.replacementPlate); continue; }
+    if (!pv0) {
+      // The replacement's own record is gone (e.g. deleted from the Pool while swapped in). Admins get a stub rebuilt from the
+      // transaction so it shows in Fleet Master again; make/category etc. can then be filled in by editing it.
+      if (currentUser?.role === 'admin') {
+        const stub = { id:'v_'+Date.now()+Math.random().toString(36).slice(2,6), plate:t.replacementPlate, vehicle_uid:generateVehicleUID(),
+          status: t.type === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received',
+          covering_for_plate: t.mainVehiclePlate, own:'Rental', make:'', category:'',
+          remarks:'Re-created from replacement transaction — please update make/category/plate code' };
+        let snapMv = null; try { snapMv = t.mainVehicleSnapshot ? JSON.parse(t.mainVehicleSnapshot) : null; } catch(e) {}
+        const src = mv1 || snapMv;
+        if (src) REPL_DUTY_FIELDS.forEach(k => { stub[k] = src[k] === undefined ? '' : src[k]; });
+        vehicles.push(stub); _healed++;
+        await apiPost({ action:'upsert', record:stub, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
+      } else { _missing.push(t.replacementPlate); }
+      continue;
+    }
     const pvIsMainElsewhere = getReplacementTransactions().some(x => x.id !== t.id && x.status !== 'Closed' && x.mainVehiclePlate === t.replacementPlate);
     if (pv0 && pv0.is_replacement_pool === 'true' && !pvIsMainElsewhere) {
       if (!t.replOriginalSnapshot) { const sn = {}; REPL_DUTY_FIELDS.forEach(k => { sn[k] = pv0[k] === undefined ? '' : pv0[k]; }); t.replOriginalSnapshot = JSON.stringify(sn); }
