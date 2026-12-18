@@ -131,6 +131,13 @@ th{padding:9px 10px;font-size:10px;font-weight:600;text-transform:uppercase;lett
 th:hover{background:var(--navy3);}
 td{padding:8px 10px;border-bottom:1px solid #f1f5f9;font-size:12px;white-space:nowrap;}
 tr:hover td{background:#f8faff;}
+/* Actions column pinned to the right edge of the Fleet / Driver tables so Edit is always visible without scrolling */
+#fleetBody td:last-child,#driverBody td:last-child{position:sticky;right:0;background:#fff;z-index:2;box-shadow:-6px 0 8px -6px rgba(15,23,42,.22);}
+#fleetTheadRow th:last-child,#dTheadRow th:last-child{position:sticky;right:0;background:var(--navy);z-index:6;box-shadow:-6px 0 8px -6px rgba(0,0,0,.4);}
+#fleetBody tr:hover td:last-child,#driverBody tr:hover td:last-child{background:#f8faff;}
+#fleetBody tr.selected td:last-child,#driverBody tr.selected td:last-child{background:#eff6ff;}
+#fleetBody tr.row-replacement td:last-child{background:#f0fdf4;}
+#fleetBody tr.row-offhire td:last-child{background:#fff7ed;}
 tr.selected td{background:#eff6ff;}
 .cb-col{width:32px;text-align:center;}
 input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--pink);}
