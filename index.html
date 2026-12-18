@@ -4399,9 +4399,11 @@ function openVehicleModal(plate) {
   ['v-plate-emirate','v-plate-num'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.disabled = lockPlateSplit;
-    el.style.background = lockPlateSplit ? '#f8fafc' : '';
-    el.style.color = lockPlateSplit ? '#94a3b8' : '';
+    // Everyone may set/correct the emirate code (DXB, AUH…); only the plate number itself stays admin-only
+    const lock = lockPlateSplit && id === 'v-plate-num';
+    el.disabled = lock;
+    el.style.background = lock ? '#f8fafc' : '';
+    el.style.color = lock ? '#94a3b8' : '';
   });
 
   const hint = document.getElementById('vAdminHint');
@@ -4675,7 +4677,19 @@ async function saveVehicle() {
     : Object.keys(record).filter(k=>k!=='id'&&record[k]).map(k=>({ field:k, label:FLEET_FIELD_LABELS[k]||k, oldVal:'', newVal:record[k] }));
   logChange('fleet', action, record.plate, `${record.plate} — ${record.make||''}`, changedFields);
 
-  await apiPost({ action:'upsert', record, meta:{ submitterName:currentUser.name, submitterId:currentUser.id } });
+  const oldPlateKey = editingVehiclePlate;
+  const renamed = isUpdate && oldPlateKey && record.plate !== oldPlateKey;
+  await apiPost({ action:'upsert', record: renamed ? { ...vehicles[idx] } : record, meta:{ submitterName:currentUser.name, submitterId:currentUser.id } });
+  if (renamed) {
+    // The plate is the record key: remove the old row and repoint everything that referenced the old plate
+    await apiPost({ action:'delete', plate: oldPlateKey, meta:{ submitterName:currentUser.name, submitterId:currentUser.id } });
+    const txs = getReplacementTransactions(); const chg = [];
+    txs.forEach(t => { let c=false; if (t.mainVehiclePlate===oldPlateKey){t.mainVehiclePlate=record.plate;c=true;} if (t.replacementPlate===oldPlateKey){t.replacementPlate=record.plate;c=true;} if (c) chg.push(t); });
+    if (chg.length) saveReplacementTransactions(txs, chg);
+    const pm = getPermits('fleet'); let pc=false; pm.forEach(x => { if (x.ref===oldPlateKey) { x.ref=record.plate; pc=true; } }); if (pc) savePermits('fleet', pm);
+    for (const d of drivers) if (d.vehicle_plate===oldPlateKey) { d.vehicle_plate=record.plate; await apiPost({ action:'upsert_driver', record:d, meta:{ submitterName:currentUser.name, submitterId:currentUser.id } }, true); }
+    persistDrivers();
+  }
   closeModal('vehicleModal');
   renderAll();
   if (statusChangeSubmitted) showSuccessToast('✅ Saved — status change submitted for approval', 4000);
