@@ -617,6 +617,7 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
         <div class="fmsel-wrap"><button class="fmsel-btn" id="fmselBtn-region" onclick="toggleFleetMsel('region')">All Regions ▾</button><div class="fmsel-drop" id="fmselDrop-region"></div></div>
         <div class="fmsel-wrap"><button class="fmsel-btn" id="fmselBtn-utilization" onclick="toggleFleetMsel('utilization')">All Utilization ▾</button><div class="fmsel-drop" id="fmselDrop-utilization"></div></div>
         <div class="fmsel-wrap"><button class="fmsel-btn" id="fmselBtn-assigned_project" onclick="toggleFleetMsel('assigned_project')">All Projects ▾</button><div class="fmsel-drop" id="fmselDrop-assigned_project"></div></div>
+        <div class="fmsel-wrap"><button class="fmsel-btn" id="fmselBtn-gps_rfid" onclick="toggleFleetMsel('gps_rfid')">All GPS / RFID ▾</button><div class="fmsel-drop" id="fmselDrop-gps_rfid"></div></div>
         <button class="btn btn-ghost btn-sm" id="fleetReplToggleBtn" onclick="toggleFleetReplFilter()">🔄 Standing In (Replacements)</button>
         <button class="btn btn-ghost btn-sm" onclick="clearFleetFilters()">✕ Clear</button>
         <div style="margin-left:auto;display:flex;gap:6px;align-items:center;" id="bulkFleetBar">
@@ -3128,6 +3129,7 @@ function getFilteredFleet() {
     if (!matchMsel('region', v.region)) return false;
     if (!matchMsel('utilization', v.utilization)) return false;
     if (!matchMsel('assigned_project', v.assigned_project)) return false;
+    if (!matchMsel('gps_rfid', v.gps_rfid)) return false;
     if (jcFilter && !(v.job_code||'').toLowerCase().includes(jcFilter)) return false;
     if (q && ![v.plate,v.make,v.end_user,v.region,v.remarks,v.reg,v.category,v.owner,v.job_code,v.designation].join(' ').toLowerCase().includes(q)) return false;
     if (dashboardQuickFilter?.scope === 'fleet-gps' && gpsGroupKey(v) !== dashboardQuickFilter.mode) return false;
@@ -3208,9 +3210,9 @@ function renderFleet() {
 }
 
 // ── Fleet Master multi-select filters ──────────────────────────
-const FLEET_MSEL_FIELD = { status:'status', category:'category', own:'own', region:'region', utilization:'utilization', assigned_project:'assigned_project' };
-const FLEET_MSEL_DEFAULT_LABEL = { status:'All Status', category:'All Categories', own:'Own / Rental', region:'All Regions', utilization:'All Utilization', assigned_project:'All Projects' };
-let fleetMselState = { status:[], category:[], own:[], region:[], utilization:[], assigned_project:[] };
+const FLEET_MSEL_FIELD = { status:'status', category:'category', own:'own', region:'region', utilization:'utilization', assigned_project:'assigned_project', gps_rfid:'gps_rfid' };
+const FLEET_MSEL_DEFAULT_LABEL = { status:'All Status', category:'All Categories', own:'Own / Rental', region:'All Regions', utilization:'All Utilization', assigned_project:'All Projects', gps_rfid:'All GPS / RFID' };
+let fleetMselState = { status:[], category:[], own:[], region:[], utilization:[], assigned_project:[], gps_rfid:[] };
 
 function toggleFleetMsel(key) {
   const drop = document.getElementById('fmselDrop-' + key);
@@ -3298,6 +3300,8 @@ function populateFleetFilters() {
   buildFleetMselDrop('own', owns);
   buildFleetMselDrop('region', [...regs, ...(vehicles.some(v=>!v.region)?[{value:'__unset__',label:'— No Region Set —'}]:[])]);
   buildFleetMselDrop('utilization', utils);
+  const gpsVals = [...new Set(vehicles.map(v=>v.gps_rfid).filter(Boolean))].sort();
+  buildFleetMselDrop('gps_rfid', [...gpsVals, ...(vehicles.some(v=>!v.gps_rfid)?[{value:'__unset__',label:'— No GPS/RFID —'}]:[])]);
   buildFleetMselDrop('assigned_project', [...projects, ...(vehicles.some(v=>!v.assigned_project)?[{value:'__unset__',label:'— No Project Set —'}]:[])]);
   Object.keys(fleetMselState).forEach(updateFleetMselButton);
 }
