@@ -3108,7 +3108,7 @@ function getFilteredFleet() {
   const regExpCols = (dashboardQuickFilter?.scope === 'fleet-reg') ? getCustomCols('fleet').filter(c => /reg|mulkiya/i.test(c.label) && /exp/i.test(c.label)) : [];
   return vehicles.filter(v => {
     if (v.is_replacement_pool === 'true') return false; // pool vehicles live in their own tab, not Fleet Master
-    if (fleetShowReplOnly && !getReplacementTransactions().some(t => (t.status==='Active'||t.status==='Permanent') && t.replacementPlate===v.plate)) return false;
+    if (fleetShowReplOnly && !getReplacementTransactions().some(t => t.status==='Active' && t.type!=='Permanent' && t.replacementPlate===v.plate)) return false;
     if (!matchMsel('status', v.status)) return false;
     if (!matchMsel('category', v.category)) return false;
     if (!matchMsel('own', v.own)) return false;
@@ -3163,7 +3163,8 @@ function renderFleet() {
   const getCellVal = (v, key) => {
     if (key==='status') {
       const pendingTag = pendingStatusPlates.has(v.plate) ? ` <span class="badge b-maint" title="Status change request pending approval">⏳ Pending</span>` : '';
-      const replTx = activeReplByReplacement.get(v.plate);
+      const replTx0 = activeReplByReplacement.get(v.plate);
+      const replTx = (replTx0 && replTx0.type !== 'Permanent') ? replTx0 : null; // permanent replacements look like any normal vehicle
       const replTag = replTx ? ` <span class="badge b-active" title="${replTx.type} replacement, started ${fmtDisplayDate(replTx.startDate)}${replTx.endDate?', until '+fmtDisplayDate(replTx.endDate):''}" style="cursor:pointer;" onclick="switchTab('replacement')">${replTx.type==='Permanent' ? '🔁 Replaced ' : '🔄 Covering for '}${replTx.mainVehiclePlate}</span>` : '';
       return `<span class="badge ${statusBadge[v.status]||'b-ops'}">${v.status}</span>${pendingTag}${replTag}`;
     }
@@ -3767,7 +3768,7 @@ async function autoRepairStuckSwaps() {
       // transaction (for any user — the upsert is keyed by plate so repeats can't duplicate) so it shows in Fleet Master again; make/category etc. can then be filled in by editing it.
       {
         const stub = { id:'v_'+Date.now()+Math.random().toString(36).slice(2,6), plate:t.replacementPlate, vehicle_uid:generateVehicleUID(),
-          status: t.type === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received',
+          status: t.type === 'Permanent' ? 'Active' : 'Replacement Veh Received',
           covering_for_plate: t.mainVehiclePlate, own:'Rental', make:'', category:'',
           remarks:'Re-created from replacement transaction — please update make/category/plate code' };
         let snapMv = null; try { snapMv = t.mainVehicleSnapshot ? JSON.parse(t.mainVehicleSnapshot) : null; } catch(e) {}
@@ -3784,7 +3785,7 @@ async function autoRepairStuckSwaps() {
       delete pv0.is_replacement_pool; delete pv0.pool_status; delete pv0.pool_role; delete pv0.pool_type;
       delete pv0.pool_start; delete pv0.pool_end; delete pv0.pool_linked_plate;
       pv0.covering_for_plate = t.mainVehiclePlate;
-      pv0.status = t.type === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received';
+      pv0.status = t.type === 'Permanent' ? 'Active' : 'Replacement Veh Received';
       if (mv1) REPL_DUTY_FIELDS.forEach(k => { pv0[k] = mv1[k] === undefined ? '' : mv1[k]; });
       _healed++;
       await apiPost({ action:'upsert', record:pv0, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }, true);
@@ -3797,7 +3798,7 @@ async function autoRepairStuckSwaps() {
   let _synced = 0;
   for (const t of getReplacementTransactions()) {
     if (t.status === 'Closed') continue;
-    const want = t.type === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received';
+    const want = t.type === 'Permanent' ? 'Active' : 'Replacement Veh Received';
     const rv = vehicles.find(v => v.plate === t.replacementPlate && v.is_replacement_pool !== 'true');
     if (rv && rv.status !== want && ['Active','Replacement Veh Received','Permanent Replacement Veh Received'].includes(rv.status)) {
       rv.status = want; _synced++;
@@ -4005,7 +4006,7 @@ async function saveReplacementTx() {
     delete pv.is_replacement_pool;
     delete pv.pool_status; delete pv.pool_role; delete pv.pool_type;
     delete pv.pool_start; delete pv.pool_end; delete pv.pool_linked_plate;
-    pv.status = replType === 'Permanent' ? 'Permanent Replacement Veh Received' : 'Replacement Veh Received';
+    pv.status = replType === 'Permanent' ? 'Active' : 'Replacement Veh Received';
     pv.covering_for_plate = mainPlate; // shown as a badge in Fleet Master
     // Save the replacement's own originals, then inherit the main vehicle's job details
     const snap = {}; REPL_DUTY_FIELDS.forEach(k => { snap[k] = pv[k] === undefined ? '' : pv[k]; });
@@ -4170,7 +4171,7 @@ async function convertReplacementToPermanent(txId) {
   await retireMainVehicle(tx, mv);
   saveReplacementTransactions(list, [tx]);
   const cpv = vehicles.find(v => v.plate === tx.replacementPlate);
-  if (cpv) { cpv.status = 'Permanent Replacement Veh Received'; await apiPost({ action:'upsert', record:cpv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }); }
+  if (cpv) { cpv.status = 'Active'; await apiPost({ action:'upsert', record:cpv, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } }); }
   persistVehicles();
   logChange('fleet','Updated','REPLACEMENT',`${tx.mainVehiclePlate} ↔ ${tx.replacementPlate} converted to Permanent`,[
     {field:'replacement', label:'Converted to Permanent', oldVal:'Temporary', newVal:'Permanent'}
