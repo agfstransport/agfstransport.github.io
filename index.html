@@ -985,12 +985,12 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
           <option>Tariff Committee</option>
           <option>Global Direct Renta Car - Sole Proprietorship LLC (Thrifty)</option>
         </select></div>
-        <div class="fg" id="vfg-portal"><label>Fuel Company</label><input type="text" id="v-portal" placeholder="ENOC, ADNOC, EMARAT…"></div>
-        <div class="fg" id="vfg-monthly_cost"><label>Monthly Cost (AED)</label><input type="number" id="v-monthly_cost" placeholder="0"></div>
-        <div class="fg" id="vfg-contract"><label>Contract Ref</label><input type="text" id="v-contract"></div>
+        <div class="fg" id="vfg-portal" style="display:none;"><label>Fuel Company</label><input type="text" id="v-portal" placeholder="ENOC, ADNOC, EMARAT…"></div>
+        <div class="fg" id="vfg-monthly_cost" style="display:none;"><label>Monthly Cost (AED)</label><input type="number" id="v-monthly_cost" placeholder="0"></div>
+        <div class="fg" id="vfg-contract" style="display:none;"><label>Contract Ref</label><input type="text" id="v-contract"></div>
         <div class="fg" id="vfg-end_user"><label>End User (Driver Name)</label><div class="autocomplete-wrap"><input type="text" id="v-end_user" placeholder="Type to search driver…" oninput="acDriver(this)"><div class="autocomplete-drop" id="ac-driver"></div></div></div>
         <div class="fg" id="vfg-end_user_id"><label>End User ID</label><input type="text" id="v-end_user_id" placeholder="Employee ID"></div>
-        <div class="fg" id="vfg-designation"><label>Designation</label><input type="text" id="v-designation"></div>
+        <div class="fg" id="vfg-designation" style="display:none;"><label>Designation</label><input type="text" id="v-designation"></div>
         <div class="fg" id="vfg-phone"><label>Phone</label><input type="text" id="v-phone" placeholder="+971 50…"></div>
         <div class="fg"><label>Region / Location <span style="color:var(--pink)">*</span></label><select id="v-region">
           <option value="">— Select —</option>
@@ -4345,7 +4345,7 @@ function openVehicleModal(plate) {
   _vOriginalStatus = 'Active';
   _pendingStatusChange = null;
   const uidDisplay = document.getElementById('v-uid-display');
-  if (uidDisplay) uidDisplay.textContent = plate ? '' : 'Vehicle ID will be auto-generated on save';
+  if (uidDisplay) uidDisplay.textContent = '';
   // Always hide verify box on open
   const vvb = document.getElementById('vVerifyBox');
   if (vvb) vvb.style.display = 'none';
@@ -4353,7 +4353,7 @@ function openVehicleModal(plate) {
   if (vvg) vvg.innerHTML = '';
 
   // Hide fields whose column has been removed by an admin
-  const removedFleetCols = getRemovedBaseCols('fleet');
+  const removedFleetCols = [...getRemovedBaseCols('fleet'), 'portal','monthly_cost','contract','designation']; // last four retired from Fleet Master for everyone
   vFields.forEach(f => {
     const wrap = document.getElementById('vfg-' + f);
     if (wrap) wrap.style.display = removedFleetCols.includes(f) ? 'none' : '';
@@ -4362,7 +4362,7 @@ function openVehicleModal(plate) {
   if (plate) {
     const v = vehicles.find(x=>x.plate===plate);
     const uidEl = document.getElementById('v-uid-display');
-    if (uidEl) uidEl.textContent = v?.vehicle_uid ? `Vehicle ID: ${v.vehicle_uid}` : '';
+    if (uidEl) uidEl.textContent = '';
     if (v) vFields.forEach(f=>{
       const el=document.getElementById('v-'+f);
       if(!el) return;
