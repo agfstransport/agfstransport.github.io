@@ -574,7 +574,7 @@ td strong{font-weight:700;color:var(--navy);}
 .vp-log .chg span{color:#94a3b8;}
 @media(max-width:768px){.page{padding:16px 12px 32px;}.nav{padding:6px 10px 0;}}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
 </head>
 <body>
 
@@ -814,8 +814,8 @@ td strong{font-weight:700;color:var(--navy);}
         </div>
       </div>
       <div class="filters">
-        <input type="text" class="search-box" id="fleetSearch" placeholder="Search plate, driver, ID, category, owner…" oninput="fleetPage=1;renderFleet()">
-        <input type="text" class="search-box" id="fleetJobCode" placeholder="Job Code…" oninput="fleetPage=1;renderFleet()" style="max-width:120px;">
+        <input type="text" class="search-box" id="fleetSearch" placeholder="Search plate, driver, ID, category, owner…" oninput="_dbFleetOnInput()">
+        <input type="text" class="search-box" id="fleetJobCode" placeholder="Job Code…" oninput="_dbFleetOnInput()" style="max-width:120px;">
         <div class="fmsel-wrap"><button class="fmsel-btn" id="fmselBtn-status" onclick="toggleFleetMsel('status')">All Status ▾</button><div class="fmsel-drop" id="fmselDrop-status"></div></div>
         <div class="fmsel-wrap"><button class="fmsel-btn" id="fmselBtn-category" onclick="toggleFleetMsel('category')">All Categories ▾</button><div class="fmsel-drop" id="fmselDrop-category"></div></div>
         <div class="fmsel-wrap"><button class="fmsel-btn" id="fmselBtn-own" onclick="toggleFleetMsel('own')">Own / Rental ▾</button><div class="fmsel-drop" id="fmselDrop-own"></div></div>
@@ -868,7 +868,7 @@ td strong{font-weight:700;color:var(--navy);}
         <button class="btn btn-ghost btn-sm" onclick="loadData()">↻ Refresh</button>
       </div>
       <div class="filters">
-        <input type="text" class="search-box" id="driverSearch" placeholder="Search name, ID, vehicle…" oninput="renderDrivers()">
+        <input type="text" class="search-box" id="driverSearch" placeholder="Search name, ID, vehicle…" oninput="_dbDrivers()">
         <select id="driverStatus" onchange="renderDrivers()"><option value="">All Status</option><option>Active</option><option>Annual Leave</option><option>Sick Leave</option><option>Inactive</option><option>Resignation</option><option>Termination</option><option>Police Custody</option></select>
         <select id="driverClass" onchange="renderDrivers()"><option value="">All Class</option><option>Heavy</option><option>Light</option></select>
         <select id="driverType" onchange="renderDrivers()"><option value="">All Type</option><option>Inhouse</option><option>Outsource</option></select>
@@ -933,7 +933,7 @@ td strong{font-weight:700;color:var(--navy);}
           <div class="card-head">
             <h3>Fleet Permit Records</h3>
             <div class="spacer"></div>
-            <input type="text" class="search-box" id="fleetPermitSearch" placeholder="Search plate, permit…" oninput="renderPermits()" style="min-width:160px;">
+            <input type="text" class="search-box" id="fleetPermitSearch" placeholder="Search plate, permit…" oninput="_dbPermits()" style="min-width:160px;">
             <button class="btn btn-ghost btn-sm" onclick="exportPermitsCSV('fleet')">⬇ Export</button>
           </div>
           <div class="tbl-wrap">
@@ -965,7 +965,7 @@ td strong{font-weight:700;color:var(--navy);}
           <div class="card-head">
             <h3>Driver Permit Records</h3>
             <div class="spacer"></div>
-            <input type="text" class="search-box" id="driverPermitSearch" placeholder="Search driver, permit…" oninput="renderPermits()" style="min-width:160px;">
+            <input type="text" class="search-box" id="driverPermitSearch" placeholder="Search driver, permit…" oninput="_dbPermits()" style="min-width:160px;">
             <button class="btn btn-ghost btn-sm" onclick="exportPermitsCSV('driver')">⬇ Export</button>
           </div>
           <div class="tbl-wrap">
@@ -1006,7 +1006,7 @@ td strong{font-weight:700;color:var(--navy);}
       <div class="card-head">
         <h3>📋 Replacement Transactions</h3>
         <div class="spacer"></div>
-        <input type="search" id="replTxSearch" placeholder="🔍 Search plate, user…" oninput="replTxPage=1;renderReplacementTransactions()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
+        <input type="search" id="replTxSearch" placeholder="🔍 Search plate, user…" oninput="replTxPage=1;_dbReplTx()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
         <select id="replTxFilter" onchange="replTxPage=1;renderReplacementTransactions()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
           <option value="">All</option>
           <option value="Active">Active</option>
@@ -1034,7 +1034,7 @@ td strong{font-weight:700;color:var(--navy);}
       <div class="card-head">
         <h3>🚗 Replacement Vehicle Pool</h3>
         <div class="spacer"></div>
-        <input type="search" id="replPoolSearch" placeholder="🔍 Search plate, make…" oninput="renderReplacementPool()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
+        <input type="search" id="replPoolSearch" placeholder="🔍 Search plate, make…" oninput="_dbReplPool()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
         <select id="replPoolFilter" onchange="renderReplacementPool()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
           <option value="">All Status</option>
           <option value="Available">Available</option>
@@ -1084,7 +1084,7 @@ td strong{font-weight:700;color:var(--navy);}
           <option value="Updated">Updated</option>
           <option value="Deleted">Deleted</option>
         </select>
-        <input type="text" id="clFilterUser" placeholder="Filter by user…" oninput="renderHistory()" style="padding:4px 8px;border:1px solid var(--border);border-radius:5px;font-size:11px;width:130px;">
+        <input type="text" id="clFilterUser" placeholder="Filter by user…" oninput="_dbHistory()" style="padding:4px 8px;border:1px solid var(--border);border-radius:5px;font-size:11px;width:130px;">
         <button class="btn btn-ghost btn-sm" onclick="exportChangeLog()">⬇ Export</button>
         <button class="btn btn-danger btn-sm admin-only" onclick="clearChangeLog()">🗑 Clear</button>
       </div>
@@ -1984,17 +1984,26 @@ function startApp() {
   else loadData();
   checkConnection(false);
   if (window._connInterval) clearInterval(window._connInterval);
-  window._connInterval = setInterval(() => checkConnection(false), 2 * 60 * 1000); // re-check every 2 min
+  window._connInterval = setInterval(() => { if (!document.hidden) checkConnection(false); }, 2 * 60 * 1000); // re-check every 2 min
   // Sync notifications every 2 minutes so submitters see approval/rejection promptly
   if (window._notifInterval) clearInterval(window._notifInterval);
-  window._notifInterval = setInterval(() => syncNotificationsFromSheet(), 5 * 60 * 1000);
+  window._notifInterval = setInterval(() => { if (!document.hidden) syncNotificationsFromSheet(); }, 5 * 60 * 1000);
   // Auto-refresh data from Sheet every 5 minutes
   if (window._dataRefreshInterval) clearInterval(window._dataRefreshInterval);
-  window._dataRefreshInterval = setInterval(() => { if (GAS_URL) loadData(!document.getElementById('page-dashboard')?.classList.contains('active')).then(renderAll); }, 15 * 60 * 1000);
+  window._dataRefreshInterval = setInterval(() => { if (document.hidden) return; if (GAS_URL) loadData(!document.getElementById('page-dashboard')?.classList.contains('active')).then(renderAll); }, 15 * 60 * 1000);
 
   renderUsers();
 }
 
+let _hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { _hiddenAt = Date.now(); return; }
+  // Back on the tab after 5+ minutes away: catch up once instead of having polled in the background.
+  if (_hiddenAt && Date.now() - _hiddenAt > 5 * 60 * 1000 && typeof GAS_URL !== 'undefined' && GAS_URL && currentUser) {
+    try { loadData(true).then(renderAll); syncNotificationsFromSheet(); } catch(e) {}
+  }
+  _hiddenAt = 0;
+});
 let _connCheckInFlight = false;
 
 // Wraps fetch() with a timeout — a plain fetch() can hang indefinitely if Apps Script is slow to
@@ -3342,6 +3351,14 @@ function autoFillCategory(make) {
   if (catSel && entry.cat) catSel.value = entry.cat;
 }
 
+function debounce(fn, ms) { let t; return function(...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); }; }
+const _dbFleet = debounce(() => renderFleet(), 250);
+const _dbFleetOnInput = () => { fleetPage = 1; _dbFleet(); };
+const _dbDrivers = debounce(() => renderDrivers(), 250);
+const _dbPermits = debounce(() => renderPermits(), 250);
+const _dbReplTx = debounce(() => renderReplacementTransactions(), 250);
+const _dbReplPool = debounce(() => renderReplacementPool(), 250);
+const _dbHistory = debounce(() => renderHistory(), 250);
 let fleetShowReplOnly = false;
 function toggleFleetReplFilter() {
   fleetShowReplOnly = !fleetShowReplOnly;
@@ -3361,9 +3378,10 @@ function getFilteredFleet() {
     return sel.includes(val);
   };
   const regExpCols = (dashboardQuickFilter?.scope === 'fleet-reg') ? getCustomCols('fleet').filter(c => /reg|mulkiya/i.test(c.label) && /exp/i.test(c.label)) : [];
+  const _standIn = fleetShowReplOnly ? new Set(getReplacementTransactions().filter(t => t.status==='Active' && t.type!=='Permanent').map(t => t.replacementPlate)) : null;
   return vehicles.filter(v => {
     if (v.is_replacement_pool === 'true') return false; // pool vehicles live in their own tab, not Fleet Master
-    if (fleetShowReplOnly && !getReplacementTransactions().some(t => t.status==='Active' && t.type!=='Permanent' && t.replacementPlate===v.plate)) return false;
+    if (_standIn && !_standIn.has(v.plate)) return false;
     if (!matchMsel('status', v.status)) return false;
     if (!matchMsel('category', v.category)) return false;
     if (!matchMsel('own', v.own)) return false;
@@ -4087,7 +4105,27 @@ function findVehicleLoose(plate) {
   return suffix.length === 1 ? suffix[0] : null;
 }
 
+let _repairSig = '';
+let _repairBusy = false;
+function _repairSignature() {
+  // Cheap fingerprint of everything the repair looks at: the transaction list plus each vehicle's plate/status/pool flag/role.
+  let h = 5381;
+  const feed = str => { for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; };
+  feed(localStorage.getItem('agfsReplacementTx') || '');
+  vehicles.forEach(v => feed((v.plate||'') + '|' + (v.status||'') + '|' + (v.is_replacement_pool||'') + '|' + (v.pool_role||'') + '|' + (v.covering_for_plate||'') + ';'));
+  return vehicles.length + ':' + h;
+}
+// Runs the full repair scan only when the data actually changed since the last clean pass.
 async function autoRepairStuckSwaps() {
+  if (_repairBusy || !vehicles || vehicles.length === 0) return;
+  const before = _repairSignature();
+  if (before === _repairSig) return;
+  _repairBusy = true;
+  try { await _autoRepairStuckSwapsInner(); } finally { _repairBusy = false; }
+  const after = _repairSignature();
+  if (after === before) _repairSig = after; // nothing needed fixing — skip until something changes
+}
+async function _autoRepairStuckSwapsInner() {
   if (!vehicles || vehicles.length === 0) return; // data not loaded yet — nothing to safely check
   // Any open transaction's main vehicle must be out of Fleet Master. Repairs swaps that were converted/created
   // while the vehicle record was in an inconsistent state (e.g. Permanent conversion that left the old vehicle visible).
