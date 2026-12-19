@@ -535,6 +535,43 @@ td strong{font-weight:700;color:var(--navy);}
   .dash-glass-card,.dash-tile,.dash-alert-box{box-shadow:none !important;break-inside:avoid;border:1px solid #e5e7eb;}
   .dash-glass-card:hover,.dash-tile:hover{transform:none;}
 }
+
+/* vehicle profile */
+.plate-link{cursor:pointer;color:var(--navy);border-bottom:1px dashed transparent;transition:color .12s,border-color .12s;}
+.plate-link:hover{color:var(--pink);border-bottom-color:var(--pink);}
+.vp-modal{width:min(980px,96vw);min-width:0;padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:92vh;}
+.vp-head{display:flex;align-items:center;gap:14px;padding:20px 24px;background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#fff;flex-wrap:wrap;}
+.vp-ico{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:24px;}
+.vp-plate{font-size:22px;font-weight:800;letter-spacing:-.3px;line-height:1.1;}
+.vp-sub{font-size:12px;color:#b6c2dc;margin-top:3px;}
+.vp-badges{display:flex;gap:6px;flex-wrap:wrap;}
+.vp-close{color:#cbd5e1 !important;background:none;border:none;font-size:20px;cursor:pointer;width:32px;height:32px;border-radius:8px;}
+.vp-close:hover{background:rgba(255,255,255,.12);}
+.vp-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--border);border-bottom:1px solid var(--border);}
+.vp-stat{background:#fbfcfe;padding:12px 18px;}
+.vp-stat .l{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;}
+.vp-stat .v{font-size:14px;font-weight:700;color:var(--navy);margin-top:3px;word-break:break-word;}
+.vp-tabs{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--border);background:#fff;overflow-x:auto;}
+.vp-tab{padding:10px 14px;font-size:12.5px;font-weight:700;color:#64748b;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
+.vp-tab:hover{color:var(--navy);}
+.vp-tab.active{color:var(--pink);border-bottom-color:var(--pink);}
+.vp-tab .c{display:inline-block;margin-left:5px;background:#f1f5f9;color:#475569;border-radius:999px;padding:0 7px;font-size:10.5px;}
+.vp-tab.active .c{background:var(--pink);color:#fff;}
+.vp-body{padding:20px 24px 26px;overflow-y:auto;background:#fff;flex:1;}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 22px;}
+.vp-f .l{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.vp-f .v{font-size:13px;color:var(--text);margin-top:3px;word-break:break-word;}
+.vp-f .v.empty{color:#cbd5e1;}
+.vp-table{width:100%;border-collapse:collapse;}
+.vp-table th{background:#f8fafc;color:#475569;font-size:10.5px;padding:9px 10px;text-align:left;text-transform:uppercase;letter-spacing:.5px;}
+.vp-table td{padding:10px;font-size:12.5px;border-bottom:1px solid #eef1f7;}
+.vp-empty{text-align:center;color:#94a3b8;padding:36px 10px;font-size:13px;}
+.vp-note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:10px 14px;font-size:12px;margin-bottom:14px;}
+.vp-log{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #eef1f7;}
+.vp-log .dot{width:9px;height:9px;border-radius:50%;background:var(--pink);margin-top:5px;flex-shrink:0;}
+.vp-log .t{font-size:11px;color:#94a3b8;}
+.vp-log .chg{font-size:12px;color:#334155;margin-top:3px;}
+.vp-log .chg span{color:#94a3b8;}
 @media(max-width:768px){.page{padding:16px 12px 32px;}.nav{padding:6px 10px 0;}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -1513,12 +1550,42 @@ td strong{font-weight:700;color:var(--navy);}
 </div>
 
 <!-- POOL VEHICLE MODAL -->
+<!-- VEHICLE PROFILE -->
+<div class="modal-ov" id="vehicleProfileModal" onclick="if(event.target===this)closeModal('vehicleProfileModal')">
+  <div class="modal vp-modal">
+    <div class="vp-head">
+      <div class="vp-ico">🚗</div>
+      <div style="min-width:0;">
+        <div class="vp-plate" id="vpPlate">—</div>
+        <div class="vp-sub" id="vpSub"></div>
+      </div>
+      <div class="vp-badges" id="vpBadges"></div>
+      <div style="flex:1;"></div>
+      <button class="btn btn-ghost btn-sm" id="vpEditBtn">✎ Edit</button>
+      <button class="m-close vp-close" onclick="closeModal('vehicleProfileModal')">✕</button>
+    </div>
+    <div class="vp-strip" id="vpStrip"></div>
+    <div class="vp-tabs" id="vpTabs"></div>
+    <div class="vp-body" id="vpBody"></div>
+  </div>
+</div>
+
 <div class="modal-ov" id="poolVehicleModal">
   <div class="modal" style="min-width:480px;max-width:560px;">
     <div class="modal-hd"><h2 id="poolVehicleModalTitle">Add Pool Vehicle</h2><button class="m-close" onclick="closeModal('poolVehicleModal')">✕</button></div>
     <div class="modal-body">
       <div class="fgrid">
-        <div class="fg"><label>Plate Number <span style="color:var(--pink)">*</span></label><input type="text" id="pv-plate" placeholder="e.g. DXB-11234"></div>
+        <div class="fg"><label>Plate Number <span style="color:var(--pink)">*</span></label>
+          <div style="display:flex;gap:6px;">
+            <select id="pv-plate-emirate" style="flex:0 0 92px;" onchange="combinePoolPlate()">
+              <option value="">Code *</option>
+              <option>DXB</option><option>AUH</option><option>SHJ</option><option>AJM</option>
+              <option>RAK</option><option>FUJ</option><option>UAQ</option>
+            </select>
+            <input type="text" id="pv-plate-num" placeholder="Number *" style="flex:1;" oninput="combinePoolPlate()">
+          </div>
+          <input type="hidden" id="pv-plate">
+        </div>
         <div class="fg"><label>Plate Code</label><input type="text" id="pv-reg" placeholder="e.g. Dubai A"></div>
         <div class="fg"><label>Make / Model <span style="color:var(--pink)">*</span></label><select id="pv-make">
           <option value="">— Select Make —</option>
@@ -3372,7 +3439,7 @@ function renderFleet() {
     <tr id="frow-${v.plate}" class="${v.status==='Off Hire'?'row-offhire':v.status==='Replacement Veh Received'?'row-replacement':''}">
       ${isEdit ? `<td class="cb-col"><input type="checkbox" class="fcb" data-plate="${v.plate}" onchange="updateFleetSel()"></td>` : ''}
       <td style="text-align:center;color:#94a3b8;font-size:11px;font-weight:600;">${(fleetPage-1)*PAGE_SIZE+i+1}</td>
-      <td><strong>${v.plate}</strong></td>
+      <td><strong class="plate-link" onclick="openVehicleProfile('${v.plate}')" title="Open vehicle profile">${v.plate}</strong></td>
       ${visCols.map(c=>`<td>${getCellVal(v,c.key)}</td>`).join('')}
       <td>
         <button class="btn btn-ghost btn-xs" data-plate="${v.plate}" onclick="openVehicleModal(this.dataset.plate)">✎ Edit</button>
@@ -3844,15 +3911,93 @@ async function syncReplacementTxFromSheet() {
 }
 
 // ── Pool vehicle CRUD ────────────────────────────────────────
+
+// ═════════ VEHICLE PROFILE ═════════
+let _vpState = { plate:'', tab:'details' };
+function _plateNorm(x){ return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function openVehicleProfile(plate, tab) {
+  _vpState = { plate, tab: tab || 'details' };
+  document.getElementById('vehicleProfileModal').classList.add('open');
+  renderVehicleProfile();
+}
+function vpSetTab(t) { _vpState.tab = t; renderVehicleProfile(); }
+function renderVehicleProfile() {
+  const plate = _vpState.plate, key = _plateNorm(plate);
+  const esc = x => String(x==null?'':x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const same = x => _plateNorm(x) === key;
+  let v = vehicles.find(x => x.plate === plate) || vehicles.find(x => same(x.plate));
+  const txs = getReplacementTransactions().filter(t => same(t.mainVehiclePlate) || same(t.replacementPlate));
+  let retired = false;
+  if (!v) {
+    const stx = txs.find(t => same(t.mainVehiclePlate) && t.mainVehicleSnapshot);
+    if (stx) { try { v = JSON.parse(stx.mainVehicleSnapshot); retired = true; } catch(e) {} }
+  }
+  v = v || { plate };
+  const dash = x => (x===undefined||x===null||x==='') ? '—' : esc(x);
+
+  // header
+  document.getElementById('vpPlate').textContent = v.plate || plate;
+  document.getElementById('vpSub').textContent = [v.make, v.category, v.own].filter(Boolean).join(' · ') || 'No details on record';
+  const badges = [];
+  if (retired) badges.push('<span class="badge b-defleet">Permanently replaced — retired</span>');
+  else if (v.is_replacement_pool === 'true') badges.push(v.pool_role === 'out_of_service' ? '<span class="badge b-maint">Swapped out</span>' : '<span class="badge b-active">Replacement Pool</span>');
+  if (v.status && !retired) badges.push(`<span class="badge ${v.status==='Active'?'b-active':v.status==='Under Maintenance'?'b-maint':v.status==='Replacement Veh Received'?'b-replacement':'b-ops'}">${esc(v.status)}</span>`);
+  if (v.covering_for_plate) badges.push(`<span class="badge b-replacement">Covering for ${esc(v.covering_for_plate)}</span>`);
+  document.getElementById('vpBadges').innerHTML = badges.join('');
+  const eb = document.getElementById('vpEditBtn');
+  eb.style.display = (!retired && vehicles.some(x => x.plate === v.plate)) ? '' : 'none';
+  eb.onclick = () => { closeModal('vehicleProfileModal'); v.is_replacement_pool==='true' ? openPoolVehicleModal(v.plate) : openVehicleModal(v.plate); };
+
+  // summary strip
+  const strip = [['Region', v.region], ['End user', v.end_user], ['Job code', v.job_code], ['Project', v.assigned_project], ['Supervisor', v.supervisor], ['GPS / RFID', v.gps_rfid]];
+  document.getElementById('vpStrip').innerHTML = strip.map(([l,x]) => `<div class="vp-stat"><div class="l">${l}</div><div class="v">${dash(x)}</div></div>`).join('');
+
+  // data for tabs
+  const permits = getPermits('fleet').filter(p => same(p.ref)).flatMap(p => expandPermitRegions(p).map(r => ({ p, r })));
+  const drvs = drivers.filter(d => same(d.vehicle_plate));
+  const log = getChangeLog().filter(e => same(e.recordId));
+  const tabs = [['details','Details',''],['permits','Permits',permits.length],['repl','Replacements',txs.length],['drivers','Drivers',drvs.length],['log','History',log.length]];
+  document.getElementById('vpTabs').innerHTML = tabs.map(([k,l,c]) => `<div class="vp-tab ${_vpState.tab===k?'active':''}" onclick="vpSetTab('${k}')">${l}${c!==''?`<span class="c">${c}</span>`:''}</div>`).join('');
+
+  let html = '';
+  if (_vpState.tab === 'details') {
+    if (retired) html += '<div class="vp-note">This vehicle was permanently replaced and removed from Fleet Master. The details below are the record saved on its Replacement transaction.</div>';
+    const cols = getAllCols('fleet', true);
+    html += '<div class="vp-grid">' + cols.map(c => { const val = v[c.key]; const e = (val===undefined||val===null||val===''); return `<div class="vp-f"><div class="l">${esc(c.label)}</div><div class="v ${e?'empty':''}">${e?'—':esc(val)}</div></div>`; }).join('') + '</div>';
+  } else if (_vpState.tab === 'permits') {
+    html = permits.length ? `<table class="vp-table"><thead><tr><th>Permit no</th><th>Name</th><th>Region</th><th>Start</th><th>End</th><th>Status</th></tr></thead><tbody>${permits.map(({p,r}) => { const st = permitStatus(r.endDate); return `<tr><td><strong>${esc(p.permitNo)}</strong></td><td>${dash(p.permitName)}</td><td>${dash(r.region)}</td><td>${fmtDisplayDate(r.startDate)}</td><td>${fmtDisplayDate(r.endDate)}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`; }).join('')}</tbody></table>` : '<div class="vp-empty">No permits recorded for this plate.</div>';
+  } else if (_vpState.tab === 'repl') {
+    html = txs.length ? `<table class="vp-table"><thead><tr><th>Role</th><th>Other vehicle</th><th>Type</th><th>Start</th><th>End</th><th>Status</th><th>Created by</th></tr></thead><tbody>${txs.map(t => { const isMain = same(t.mainVehiclePlate); const other = isMain ? t.replacementPlate : t.mainVehiclePlate; const eff = (t.type==='Permanent'&&t.status!=='Closed')?'Permanent':t.status; return `<tr><td>${isMain?'Replaced (main)':'Replacement'}</td><td><span class="plate-link" onclick="openVehicleProfile('${esc(other)}')">${esc(other)}</span></td><td>${esc(t.type)}</td><td>${fmtDisplayDate(t.startDate)}</td><td>${t.endDate?fmtDisplayDate(t.endDate):'—'}</td><td><span class="badge ${eff==='Closed'?'b-ops':eff==='Permanent'?'b-deployed':'b-active'}">${esc(eff)}</span></td><td>${dash(t.createdBy)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="vp-empty">No replacement history for this vehicle.</div>';
+  } else if (_vpState.tab === 'drivers') {
+    html = drvs.length ? `<table class="vp-table"><thead><tr><th>Driver</th><th>ID</th><th>Contact</th><th>Type</th><th>Status</th><th>Assigned</th></tr></thead><tbody>${drvs.map(d => `<tr><td><strong>${esc(d.name)}</strong></td><td>${dash(d.driver_id)}</td><td>${dash(d.contact)}</td><td>${dash(d.driver_type)}</td><td>${dash(d.status)}</td><td>${d.assign_date?fmtDisplayDate(d.assign_date):'—'}</td></tr>`).join('')}</tbody></table>` : `<div class="vp-empty">No driver in Driver Master is assigned to this plate.${v.end_user?`<br><span style="color:#64748b;">End user on the vehicle: <strong>${esc(v.end_user)}</strong></span>`:''}</div>`;
+  } else {
+    html = log.length ? log.slice(0,100).map(e => `<div class="vp-log"><div class="dot"></div><div><div><strong>${esc(e.action)}</strong> <span class="t">· ${esc(e.time)} · ${esc(e.userName)}</span></div>${(e.fields||[]).slice(0,8).map(f => `<div class="chg">${esc(f.label||f.field)}: <span>${dash(f.oldVal)}</span> → <strong>${dash(f.newVal)}</strong></div>`).join('')}</div></div>`).join('') : '<div class="vp-empty">No changes logged for this vehicle on this device yet.</div>';
+  }
+  document.getElementById('vpBody').innerHTML = html;
+}
+
+function combinePoolPlate() {
+  const em = document.getElementById('pv-plate-emirate')?.value || '';
+  const num = (document.getElementById('pv-plate-num')?.value || '').trim();
+  document.getElementById('pv-plate').value = em && num ? `${em}-${num}` : num;
+}
+function splitPoolPlate(plate) {
+  const em = document.getElementById('pv-plate-emirate'), num = document.getElementById('pv-plate-num');
+  const m = String(plate||'').match(/^([A-Za-z]{2,4})-(.+)$/);
+  if (m && [...em.options].some(o => o.value === m[1].toUpperCase())) { em.value = m[1].toUpperCase(); num.value = m[2]; }
+  else { em.value = ''; num.value = plate || ''; }
+  combinePoolPlate();
+}
 function openPoolVehicleModal(plate) {
   _editingPoolPlate = plate || null;
   applyReplacementFieldConfigs();
-  ['plate','make','category','own','region','reg','utilization'].forEach(f => { const el=document.getElementById('pv-'+f); if(el) el.value=''; });
+  ['make','category','own','region','reg','utilization'].forEach(f => { const el=document.getElementById('pv-'+f); if(el) el.value=''; });
+  splitPoolPlate('');
   document.getElementById('poolVehicleModalTitle').textContent = plate ? 'Edit Pool Vehicle' : 'Add Pool Vehicle';
   if (plate) {
     const v = getReplacementPool().find(x => x.plate === plate);
     if (v) {
-      document.getElementById('pv-plate').value = v.plate || '';
+      splitPoolPlate(v.plate || '');
       document.getElementById('pv-make').value = v.make || '';
       document.getElementById('pv-category').value = v.category || '';
       document.getElementById('pv-own').value = v.own || '';
@@ -3867,6 +4012,7 @@ let _editingPoolPlate = null;
 const REPL_DUTY_FIELDS = ['job_code','utilization','region','end_user','end_user_id','phone','designation','contract','assigned_project','supervisor'];
 
 async function savePoolVehicle() {
+  combinePoolPlate();
   const plate = document.getElementById('pv-plate').value.trim().toUpperCase();
   const make = document.getElementById('pv-make').value.trim();
   if (!plate)  { alert('Plate Number is required.'); return; }
@@ -3892,7 +4038,14 @@ async function savePoolVehicle() {
   if (idx >= 0) vehicles[idx] = { ...vehicles[idx], ...record };
   else vehicles.push(record);
   persistVehicles();
-  await apiPost({ action:'upsert', record, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
+  const poolRenamed = idx >= 0 && _editingPoolPlate && record.plate !== _editingPoolPlate;
+  await apiPost({ action:'upsert', record: idx>=0 ? { ...vehicles[idx] } : record, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
+  if (poolRenamed) {
+    await apiPost({ action:'delete', plate:_editingPoolPlate, meta:{ submitterName:currentUser?.name||'', submitterId:currentUser?.id||'' } });
+    const txs = getReplacementTransactions(), chg = [];
+    txs.forEach(t => { let c=false; if (t.mainVehiclePlate===_editingPoolPlate){t.mainVehiclePlate=record.plate;c=true;} if (t.replacementPlate===_editingPoolPlate){t.replacementPlate=record.plate;c=true;} if (c) chg.push(t); });
+    if (chg.length) saveReplacementTransactions(txs, chg);
+  }
   closeModal('poolVehicleModal');
   renderReplacementPool();
   showSuccessToast(idx>=0 ? '✅ Pool vehicle updated' : '✅ Pool vehicle added', 3000);
@@ -4056,7 +4209,7 @@ function renderReplacementPool() {
       : (v.pool_linked_plate || '—');
     return `
     <tr ${isSwappedMain?'style="background:#fef9e7;"':''}>
-      <td><strong>${v.plate}</strong>${isSwappedMain?' <span style="font-size:10px;color:#b45309;">(swapped out)</span>':''}</td>
+      <td><strong class="plate-link" onclick="openVehicleProfile('${v.plate}')" title="Open vehicle profile">${v.plate}</strong>${isSwappedMain?' <span style="font-size:10px;color:#b45309;">(swapped out)</span>':''}</td>
       <td>${v.make||'—'}</td>
       <td>${v.category||'—'}</td>
       <td>${v.own||'—'}</td>
@@ -4263,8 +4416,8 @@ function renderReplacementTransactions() {
     const effStatus = (t.type === 'Permanent' && t.status !== 'Closed') ? 'Permanent' : t.status;
     return `
     <tr>
-      <td><strong${t.mainVehicleSnapshot?` title="${(()=>{try{const o=JSON.parse(t.mainVehicleSnapshot);return [o.make,o.category,o.own,o.region,o.end_user].filter(Boolean).join(' · ').replace(/"/g,'')}catch(e){return ''}})()}"`:''}>${t.mainVehiclePlate}</strong></td>
-      <td>${t.replacementPlate}</td>
+      <td><strong class="plate-link" onclick="openVehicleProfile('${t.mainVehiclePlate}')"${t.mainVehicleSnapshot?` title="${(()=>{try{const o=JSON.parse(t.mainVehicleSnapshot);return [o.make,o.category,o.own,o.region,o.end_user].filter(Boolean).join(' · ').replace(/"/g,'')}catch(e){return ''}})()}"`:''}>${t.mainVehiclePlate}</strong></td>
+      <td><span class="plate-link" onclick="openVehicleProfile('${t.replacementPlate}')">${t.replacementPlate}</span></td>
       <td>${t.type}</td>
       <td>${fmtDisplayDate(t.startDate)}</td>
       <td>${endDateLabel(t)}</td>
