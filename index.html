@@ -382,6 +382,30 @@ tr.row-replacement td{background:#f0fff4 !important;}
 tr.row-offhire:hover td{background:#ffe0cc !important;}
 tr.row-replacement:hover td{background:#d4f5dc !important;}
 
+/* ── Dashboard cross-filter (Power BI style) ── */
+.dash-filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(255,255,255,.95);border-radius:14px;padding:9px 14px;margin-bottom:14px;box-shadow:0 6px 18px rgba(40,10,80,.12);font-size:12px;color:#3d2563;}
+.dash-filterbar.dfb-idle{background:rgba(255,255,255,.55);box-shadow:none;padding:7px 14px;}
+.dfb-hint{color:#4a3a6a;font-weight:500;}
+.dfb-lbl{font-weight:800;margin-right:2px;}
+.dfb-chip{display:inline-flex;align-items:center;gap:5px;background:#ede9fe;color:#4c1d95;border:1px solid #c4b5fd;border-radius:999px;padding:3px 6px 3px 11px;font-weight:600;}
+.dfb-chip b{font-weight:800;}
+.dfb-x{cursor:pointer;width:17px;height:17px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;background:rgba(124,58,237,.15);}
+.dfb-x:hover{background:#7c3aed;color:#fff;}
+.dfb-count{color:#6b5b8a;margin-left:6px;}
+.dfb-count b{color:#3d2563;}
+.dfb-spacer{flex:1;}
+.dfb-btn{border:1px solid #c4b5fd;background:#fff;color:#5b21b6;border-radius:8px;padding:5px 11px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;}
+.dfb-btn:hover{background:#f5f3ff;}
+.dfb-clear{border-color:#fecaca;color:#b91c1c;}
+.dfb-clear:hover{background:#fef2f2;}
+.dash-status-bar-item.dsel-on{background:#f1e9ff;box-shadow:0 0 0 2px #ddd0fa;padding-left:6px;padding-right:6px;}
+.dash-status-bar-item.dsel-on .dash-status-bar-lbl{font-weight:800;color:#3d2563;}
+.dash-status-bar-item.dsel-dim,.dash-pick.dsel-dim{opacity:.38;}
+.dash-pick{cursor:pointer;border-radius:8px;transition:opacity .15s,background .15s;}
+.dash-pick:hover{background:#f6f2fd;}
+.dash-pick.dsel-on{background:#f1e9ff;box-shadow:0 0 0 2px #e4d7fb;}
+.dash-status-bar-fill{transition:width .25s ease;}
+@media print{.dash-filterbar.dfb-idle,.dfb-btn{display:none;}}
 /* ═════════ DESIGN LAYER (visual polish — same palette, refined type, spacing, depth) ═════════ */
 :root{
   --radius:12px; --radius-sm:8px;
@@ -680,12 +704,13 @@ td strong{font-weight:700;color:var(--navy);}
       <button class="dash-head-btn" onclick="window.print()" title="Print or save the dashboard as a one-page PDF">🖨 Export PDF</button>
     </div>
     <div class="dash-print-only">AGFS Transport — Fleet Dashboard · <span id="dashPrintDate"></span></div>
+    <div id="dashFilterBar" class="dash-filterbar dfb-idle"></div>
 
     <div class="dash-kpis">
-      <div class="dash-tile t-fleet" onclick="switchTab('fleet')"><div class="dt-ico">🚗</div><div class="dt-body"><div class="dt-val" id="d-total">—</div><div class="dt-lbl">Total Fleet</div></div></div>
-      <div class="dash-tile t-active" onclick="dashFleetStatus('Active')"><div class="dt-ico">✅</div><div class="dt-body"><div class="dt-val" id="d-active">—</div><div class="dt-lbl">Active <span class="dt-pct" id="d-active-pct"></span></div></div></div>
-      <div class="dash-tile t-maint" onclick="dashFleetStatus('Under Maintenance')"><div class="dt-ico">🛠</div><div class="dt-body"><div class="dt-val" id="d-maint">—</div><div class="dt-lbl">Under Maintenance</div></div></div>
-      <div class="dash-tile t-drivers" onclick="switchTab('drivers')"><div class="dt-ico">👤</div><div class="dt-body"><div class="dt-val" id="d-drivers">—</div><div class="dt-lbl">Total Drivers</div></div></div>
+      <div class="dash-tile t-fleet" onclick="dashOpenFleetTable()" title="Open Fleet Master (with the current dashboard filters)"><div class="dt-ico">🚗</div><div class="dt-body"><div class="dt-val" id="d-total">—</div><div class="dt-lbl">Total Fleet</div></div></div>
+      <div class="dash-tile t-active" onclick="dashPick('vstatus','Active',event)"><div class="dt-ico">✅</div><div class="dt-body"><div class="dt-val" id="d-active">—</div><div class="dt-lbl">Active <span class="dt-pct" id="d-active-pct"></span></div></div></div>
+      <div class="dash-tile t-maint" onclick="dashPick('vstatus','Under Maintenance',event)"><div class="dt-ico">🛠</div><div class="dt-body"><div class="dt-val" id="d-maint">—</div><div class="dt-lbl">Under Maintenance</div></div></div>
+      <div class="dash-tile t-drivers" onclick="dashOpenDriverTable()" title="Open Driver Master (with the current dashboard filters)"><div class="dt-ico">👤</div><div class="dt-body"><div class="dt-val" id="d-drivers">—</div><div class="dt-lbl">Total Drivers</div></div></div>
       <div class="dash-tile t-permits" onclick="switchTab('permits')"><div class="dt-ico">📜</div><div class="dt-body"><div class="dt-val" id="d-permits-expiring">—</div><div class="dt-lbl">Permits Due (30d)</div></div></div>
     </div>
 
@@ -2517,16 +2542,138 @@ document.addEventListener('click', (e) => {
   }
 });
 
+
+// ═══════════════════════════════════════════
+// DASHBOARD CROSS-FILTER (Power BI style)
+// Click a bar / slice / legend row to filter every other visual and the KPI tiles in place.
+// Click again to clear it · Ctrl/⌘/Shift-click to pick several values · Esc clears everything.
+// A visual never filters itself (its own bars stay visible, selected ones highlighted, others dimmed).
+// ═══════════════════════════════════════════
+const dashSel = { region:[], vstatus:[], category:[], own:[], util:[], gps:[], dstatus:[], dtype:[], dclass:[] };
+const DASH_DIM_LABEL = { region:'Region', vstatus:'Status', category:'Category', own:'Ownership', util:'Utilization', gps:'GPS / RFID', dstatus:'Driver status', dtype:'Driver type', dclass:'Driver class' };
+const DASH_VEH_DIMS = ['vstatus','category','own','util','gps'];
+const DASH_DRV_DIMS = ['dstatus','dtype','dclass'];
+let _dashCatMap = {};
+function _dEsc(x) { return String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function dashRefreshCatMap() {
+  const cfg = getFieldConfig('fleet','category');
+  const opts = (cfg && cfg.options && cfg.options.length) ? cfg.options : (FLEET_CONFIGURABLE_FIELDS.find(f=>f.key==='category')?.defaultOpts || []);
+  _dashCatMap = {}; opts.forEach(o => { _dashCatMap[String(o).trim().toLowerCase()] = o; });
+}
+function dashVKey(dim, v) {
+  switch (dim) {
+    case 'region':  return v.region || 'Unset';
+    case 'vstatus': return v.status || 'Unset';
+    case 'category':return _dashCatMap[String(v.category||'').trim().toLowerCase()] || null;
+    case 'own':     return v.own || 'Unset';
+    case 'util':    return v.utilization || 'Unassigned';
+    case 'gps':     return gpsGroupKey(v);
+  }
+}
+function dashDKey(dim, d) {
+  switch (dim) {
+    case 'region':  return d.location || 'Unset';
+    case 'dstatus': return d.status || 'Unset';
+    case 'dtype':   return d.driver_type || 'Unset';
+    case 'dclass':  return d.driver_class || 'Unset';
+  }
+}
+// Vehicles + drivers that pass every active selection except the one on `exclude` (null = all of them).
+// Fleet-only selections also narrow drivers (to those assigned to the remaining vehicles) and vice-versa.
+function dashPopulation(exclude) {
+  const act = k => k !== exclude && dashSel[k].length > 0;
+  const vDims = ['region', ...DASH_VEH_DIMS].filter(act);
+  const dDims = ['region', ...DASH_DRV_DIMS].filter(act);
+  let V = vehicles.filter(v => v.is_replacement_pool !== 'true' && vDims.every(k => dashSel[k].includes(dashVKey(k, v))));
+  let D = drivers.filter(d => dDims.every(k => dashSel[k].includes(dashDKey(k, d))));
+  const vehOnly = DASH_VEH_DIMS.some(act), drvOnly = DASH_DRV_DIMS.some(act);
+  if (vehOnly) { const pl = new Set(V.map(v => _plateNorm(v.plate))); D = D.filter(d => pl.has(_plateNorm(d.vehicle_plate))); }
+  if (drvOnly) { const pl = new Set(D.map(d => _plateNorm(d.vehicle_plate))); V = V.filter(v => pl.has(_plateNorm(v.plate))); }
+  return { V, D };
+}
+function dashSelCls(dim, key) { const s = dashSel[dim]; return !s.length ? '' : (s.includes(key) ? 'dsel-on' : 'dsel-dim'); }
+function dashClick(dim, key) { return `data-k="${_dEsc(key)}" onclick="dashPick('${dim}',this.dataset.k,event)" title="Click to filter the dashboard · Ctrl/Shift-click to pick several"`; }
+function dashWithSel(entries, dim) { const have = new Set(entries.map(e => e[0])); dashSel[dim].forEach(k => { if (!have.has(k)) entries.push([k, 0]); }); return entries; }
+function dashPick(dim, key, ev) {
+  const s = dashSel[dim], i = s.indexOf(key), multi = ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey);
+  if (multi) { if (i >= 0) s.splice(i, 1); else s.push(key); }
+  else if (i >= 0 && s.length === 1) s.length = 0;
+  else { s.length = 0; s.push(key); }
+  renderDashboard();
+}
+function dashClearSel(dim, key) {
+  if (!dim) Object.keys(dashSel).forEach(k => dashSel[k].length = 0);
+  else if (key === undefined) dashSel[dim].length = 0;
+  else { const i = dashSel[dim].indexOf(key); if (i >= 0) dashSel[dim].splice(i, 1); }
+  renderDashboard();
+}
+function dashDonutHTML(entries, dim, colorOf, o) {
+  const total = entries.reduce((t,[,v]) => t+v, 0) || 1, circ = 2*Math.PI*o.r, act = dashSel[dim].length;
+  let html = `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="none" stroke="#f1edf9" stroke-width="${o.sw}"/>`, cum = 0;
+  entries.forEach(([k,v],i) => {
+    if (!v) return;
+    const dash = v/total*circ, op = act && !dashSel[dim].includes(k) ? 0.28 : 1;
+    html += `<circle data-k="${_dEsc(k)}" onclick="dashPick('${dim}',this.dataset.k,event)" cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="none" stroke="${colorOf(k,i)}" stroke-width="${o.sw}" stroke-dasharray="${dash} ${circ-dash}" transform="rotate(${-90+cum*360} ${o.cx} ${o.cy})" opacity="${op}" style="cursor:pointer;"><title>${_dEsc(k)}: ${v}</title></circle>`;
+    cum += v/total;
+  });
+  return html + `<text x="${o.cx}" y="${o.cy+o.dy}" text-anchor="middle" fill="#3d2563" font-size="${o.fs}" font-weight="800" pointer-events="none">${entries.reduce((t,[,v])=>t+v,0)}</text>`;
+}
+function renderDashFilterBar(P) {
+  const el = document.getElementById('dashFilterBar'); if (!el) return;
+  const chips = [];
+  Object.keys(dashSel).forEach(dim => dashSel[dim].forEach(k => chips.push(
+    `<span class="dfb-chip"><b>${DASH_DIM_LABEL[dim]}:</b> ${_dEsc(k)} <span class="dfb-x" onclick="dashClearSel('${dim}',this.dataset.k)" data-k="${_dEsc(k)}" title="Remove this filter">✕</span></span>`)));
+  if (!chips.length) {
+    el.className = 'dash-filterbar dfb-idle';
+    el.innerHTML = `<span class="dfb-hint">🖱 Click any bar, slice or legend row to filter the whole dashboard · <b>Ctrl / ⌘ / Shift</b>-click to select several · click again to clear</span>`;
+    return;
+  }
+  el.className = 'dash-filterbar';
+  el.innerHTML = `<span class="dfb-lbl">🔎 Filters</span>${chips.join('')}
+    <span class="dfb-count"><b>${P.V.length}</b> vehicles · <b>${P.D.length}</b> drivers</span>
+    <span class="dfb-spacer"></span>
+    <button class="dfb-btn" onclick="dashOpenFleetTable()" title="Open Fleet Master with these filters applied">Fleet Master ↗</button>
+    <button class="dfb-btn" onclick="dashOpenDriverTable()" title="Open Driver Master with these filters applied">Driver Master ↗</button>
+    <button class="dfb-btn dfb-clear" onclick="dashClearSel()">Clear all</button>`;
+}
+function dashOpenFleetTable() {
+  const S = dashSel, un = k => k === 'Unset' ? '__unset__' : k;
+  switchTab('fleet'); clearFleetFilters();
+  if (S.vstatus.length) fleetMselState.status = S.vstatus.map(un);
+  if (S.category.length) fleetMselState.category = [...new Set(vehicles.map(v=>v.category).filter(c => c && S.category.some(k => k.toLowerCase() === String(c).trim().toLowerCase())))];
+  if (S.own.length) fleetMselState.own = S.own.map(un);
+  if (S.region.length) fleetMselState.region = S.region.map(un);
+  const ut = S.util.filter(k => k !== 'Unassigned'); if (ut.length) fleetMselState.utilization = ut;
+  if (S.gps.length) {
+    const raw = [...new Set(vehicles.map(v=>v.gps_rfid).filter(Boolean))].filter(r => S.gps.includes(gpsGroupKey({ gps_rfid:r })));
+    if (S.gps.includes('No GPS/RFID')) raw.push('__unset__');
+    fleetMselState.gps_rfid = raw;
+  }
+  Object.keys(fleetMselState).forEach(updateFleetMselButton);
+  fleetPage = 1; renderFleet();
+}
+function dashOpenDriverTable() {
+  const S = dashSel; switchTab('drivers');
+  const set = (id, arr) => { const el = document.getElementById(id); if (el) el.value = arr.length === 1 ? arr[0] : ''; };
+  const se = document.getElementById('driverSearch'); if (se) se.value = '';
+  set('driverStatus', S.dstatus); set('driverRegion', S.region); set('driverClass', S.dclass); set('driverType', S.dtype);
+  driverPage = 1; renderDrivers();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('page-dash')?.classList.contains('active') && Object.values(dashSel).some(a => a.length) && !document.querySelector('.modal-overlay.show')) dashClearSel();
+});
+
 function renderDashboard() {
   const grp = (arr, key) => arr.reduce((a,v) => { const k=v[key]||'Unset'; a[k]=(a[k]||0)+1; return a; }, {});
 
   // ── Dashboard region filter ───────────────────────────────
   const _fleetV = vehicles.filter(v => v.is_replacement_pool !== 'true'); // same population as Fleet Master (pool / swapped-out vehicles excluded)
-  const filtV = _dashRegionFilter ? _fleetV.filter(v => v.region === _dashRegionFilter) : _fleetV;
-  const filtD = _dashRegionFilter ? drivers.filter(d => d.location === _dashRegionFilter) : drivers;
+  dashRefreshCatMap();
+  const _P = dashPopulation(null);           // everything the current selections leave in
+  const filtV = _P.V, filtD = _P.D;
+  renderDashFilterBar(_P);
 
   // ── Pre-compute grouped data for all charts ────────────────────
-  const regionGrp = grp(filtV, 'region');
 
   // ── Top pills ────────────────────────────────────────────
   document.getElementById('d-total').textContent   = filtV.length;
@@ -2583,13 +2730,13 @@ function renderDashboard() {
 
   // ── Fleet by status bars ────────────────────────────────────
   const statusColors = { Active:'#22c55e', Deployed:'#7c3aed', 'Under Maintenance':'#f59e0b', 'Total Loss':'#ef4444', 'De-fleet':'#a855f7', Idle:'#64748b', Adhoc:'#0891b2', Accident:'#ec4899', 'Off Hire':'#f97316', 'Replacement Veh Received':'#14b8a6', 'Permanent Replacement Veh Received':'#0d9488', Unset:'#cbd5e1' };
-  const statGrp = grp(filtV, 'status');
-  const statEntries = Object.entries(statGrp).sort((a,b)=>b[1]-a[1]);
+  const statGrp = grp(dashPopulation('vstatus').V, 'status');
+  const statEntries = dashWithSel(Object.entries(statGrp),'vstatus').sort((a,b)=>b[1]-a[1]);
   const statMax = Math.max(...statEntries.map(([,v])=>v), 1);
   const statusBarsEl = document.getElementById('dashStatusBars');
   if (statusBarsEl) {
     statusBarsEl.innerHTML = statEntries.map(([s,c]) => `
-      <div class="dash-status-bar-item" onclick="dashFleetStatus('${s}')" style="cursor:pointer;" title="Click to filter Fleet Master by ${s}">
+      <div class="dash-status-bar-item ${dashSelCls('vstatus',s)}" ${dashClick('vstatus',s)} style="cursor:pointer;">
         <div class="dash-status-bar-lbl">${s}</div>
         <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(c/statMax*100))}%;background:${statusColors[s]||'#a855f7'};"></div></div>
         <div class="dash-status-bar-val">${c}</div>
@@ -2597,28 +2744,17 @@ function renderDashboard() {
   }
 
   // ── Fleet by ownership donut ────────────────────────────────
-  const ownGrp = grp(filtV, 'own');
+  const ownGrp = grp(dashPopulation('own').V, 'own');
   const ownColors = ['#7c3aed', '#ff5d8f', '#22d3ee', '#f59e0b'];
-  const ownEntries = Object.entries(ownGrp).filter(([,v])=>v>0);
+  const ownEntries = dashWithSel(Object.entries(ownGrp).filter(([,v])=>v>0),'own');
   const ownTotal = ownEntries.reduce((s,[,v])=>s+v,0) || 1;
   const ownDonut = document.getElementById('dashOwnDonut');
-  if (ownDonut) {
-    const r=46, cx=60, cy=60, circ=2*Math.PI*r;
-    let html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f1edf9" stroke-width="16"/>`;
-    let cum=0;
-    ownEntries.forEach(([k,v],i)=>{
-      const pct=v/ownTotal, dash=pct*circ, gap=circ-dash;
-      html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ownColors[i%ownColors.length]}" stroke-width="16" stroke-dasharray="${dash} ${gap}" transform="rotate(${-90+cum*360} ${cx} ${cy})"/>`;
-      cum+=pct;
-    });
-    html += `<text x="${cx}" y="${cy+6}" text-anchor="middle" fill="#3d2563" font-size="20" font-weight="800">${ownTotal}</text>`;
-    ownDonut.innerHTML = html;
-  }
+  if (ownDonut) ownDonut.innerHTML = dashDonutHTML(ownEntries, 'own', (k,i)=>ownColors[i%ownColors.length], {r:46,cx:60,cy:60,sw:16,fs:20,dy:6});
   const ownLegendEl = document.getElementById('dashOwnLegend');
   if (ownLegendEl) {
     ownLegendEl.innerHTML = ownEntries.map(([k,v],i) => {
       const pct = Math.round(v/ownTotal*100);
-      return `<div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#6b5b8a;font-weight:600;cursor:pointer;" onclick="dashFleetOwnership('${k}')" title="Click to filter Fleet Master by ${k}"><span style="width:9px;height:9px;border-radius:50%;background:${ownColors[i%ownColors.length]};display:inline-block;"></span>${k} ${pct}%</div>`;
+      return `<div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#6b5b8a;font-weight:600;cursor:pointer;" class="dash-pick ${dashSelCls('own',k)}" ${dashClick('own',k)}><span style="width:9px;height:9px;border-radius:50%;background:${ownColors[i%ownColors.length]};display:inline-block;"></span>${k} ${pct}%</div>`;
     }).join('');
   }
 
@@ -2629,14 +2765,14 @@ function renderDashboard() {
   const _catOpts = (_catCfg && _catCfg.options && _catCfg.options.length) ? _catCfg.options : (FLEET_CONFIGURABLE_FIELDS.find(f=>f.key==='category')?.defaultOpts || []);
   const _catByLower = {}; _catOpts.forEach(o => { _catByLower[String(o).trim().toLowerCase()] = o; });
   const catGrp = {};
-  filtV.forEach(v => { const o = _catByLower[String(v.category||'').trim().toLowerCase()]; if (o) catGrp[o] = (catGrp[o]||0) + 1; });
-  const catEntries = Object.entries(catGrp).sort((a,b)=>b[1]-a[1]);
+  dashPopulation('category').V.forEach(v => { const o = _catByLower[String(v.category||'').trim().toLowerCase()]; if (o) catGrp[o] = (catGrp[o]||0) + 1; });
+  const catEntries = dashWithSel(Object.entries(catGrp),'category').sort((a,b)=>b[1]-a[1]);
   const catMax = Math.max(...catEntries.map(([,v])=>v), 1);
   const catColors = ['#7c3aed','#ff5d8f','#22d3ee','#f59e0b','#22c55e','#ec4899'];
   const catBarsEl = document.getElementById('dashCatBars');
   if (catBarsEl) {
     catBarsEl.innerHTML = catEntries.map(([c,v],i) => `
-      <div class="dash-status-bar-item" onclick="dashFleetCategory('${c}')" style="cursor:pointer;" title="Click to filter Fleet Master by ${c}">
+      <div class="dash-status-bar-item ${dashSelCls('category',c)}" ${dashClick('category',c)} style="cursor:pointer;">
         <div class="dash-status-bar-lbl">${c}</div>
         <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/catMax*100))}%;background:${catColors[i%catColors.length]};"></div></div>
         <div class="dash-status-bar-val">${v}</div>
@@ -2646,26 +2782,16 @@ function renderDashboard() {
   // ── Fleet & Drivers by region donut ──────────────────────────
   const regDonut = document.getElementById('dashRegionDonut');
   const regColors = ['#7c3aed','#ff5d8f','#22d3ee','#f59e0b','#22c55e','#ec4899'];
-  const regEntries = Object.entries(regionGrp).sort((a,b)=>b[1]-a[1]);
+  const _pR = dashPopulation('region');
+  const regEntries = dashWithSel(Object.entries(grp(_pR.V, 'region')),'region').sort((a,b)=>b[1]-a[1]);
   const regTotal = regEntries.reduce((s,[,v])=>s+v,0) || 1;
-  if (regDonut) {
-    const r=50, cx=65, cy=65, circ=2*Math.PI*r;
-    let html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f1edf9" stroke-width="18"/>`;
-    let cum=0;
-    regEntries.forEach(([k,v],i)=>{
-      const pct=v/regTotal, dash=pct*circ, gap=circ-dash;
-      html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${regColors[i%regColors.length]}" stroke-width="18" stroke-dasharray="${dash} ${gap}" transform="rotate(${-90+cum*360} ${cx} ${cy})"/>`;
-      cum+=pct;
-    });
-    html += `<text x="${cx}" y="${cy+7}" text-anchor="middle" fill="#3d2563" font-size="22" font-weight="800">${regTotal}</text>`;
-    regDonut.innerHTML = html;
-  }
+  if (regDonut) regDonut.innerHTML = dashDonutHTML(regEntries, 'region', (k,i)=>regColors[i%regColors.length], {r:50,cx:65,cy:65,sw:18,fs:22,dy:7});
   const regLegendEl = document.getElementById('dashRegionLegend');
   if (regLegendEl) {
     regLegendEl.innerHTML = regEntries.map(([k,v],i) => {
       const pct = Math.round(v/regTotal*100);
-      const dCount = filtD.filter(d=>d.location===k).length;
-      return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;" onclick="dashFleetRegion('${k}')" title="Click to filter Fleet Master by ${k} region">
+      const dCount = _pR.D.filter(d=>(d.location||'Unset')===k).length;
+      return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;" class="dash-pick ${dashSelCls('region',k)}" ${dashClick('region',k)}>
         <span style="width:10px;height:10px;border-radius:50%;background:${regColors[i%regColors.length]};display:inline-block;flex-shrink:0;"></span>
         <span style="color:#6b5b8a;flex:1;font-weight:600;">${k}</span>
         <span style="color:#3d2563;font-weight:800;">${v} veh · ${dCount} drv</span>
@@ -2675,13 +2801,13 @@ function renderDashboard() {
   }
 
   // ── Drivers by location bars ────────────────────────────────
-  const dLocGrp = grp(filtD, 'location');
-  const dLocEntries = Object.entries(dLocGrp).sort((a,b)=>b[1]-a[1]);
+  const dLocGrp = grp(dashPopulation('region').D, 'location');
+  const dLocEntries = dashWithSel(Object.entries(dLocGrp),'region').sort((a,b)=>b[1]-a[1]);
   const dLocMax = Math.max(...dLocEntries.map(([,v])=>v), 1);
   const dLocBarsEl = document.getElementById('dashDriverLocBars');
   if (dLocBarsEl) {
     dLocBarsEl.innerHTML = dLocEntries.map(([l,v],i) => `
-      <div class="dash-status-bar-item" onclick="dashDriverLocation('${l}')" style="cursor:pointer;" title="Click to filter Driver Master by ${l}">
+      <div class="dash-status-bar-item ${dashSelCls('region',l)}" ${dashClick('region',l)} style="cursor:pointer;">
         <div class="dash-status-bar-lbl">${l}</div>
         <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/dLocMax*100))}%;background:${regColors[i%regColors.length]};"></div></div>
         <div class="dash-status-bar-val">${v}</div>
@@ -2690,14 +2816,14 @@ function renderDashboard() {
 
   // ── Fleet by Utilization bars ───────────────────────────────
   const utilGrp = {};
-  filtV.forEach(v => { const k = v.utilization || 'Unassigned'; utilGrp[k] = (utilGrp[k]||0)+1; });
-  const utilEntries = Object.entries(utilGrp).sort((a,b)=>b[1]-a[1]);
+  dashPopulation('util').V.forEach(v => { const k = v.utilization || 'Unassigned'; utilGrp[k] = (utilGrp[k]||0)+1; });
+  const utilEntries = dashWithSel(Object.entries(utilGrp),'util').sort((a,b)=>b[1]-a[1]);
   const utilMax = Math.max(...utilEntries.map(([,v])=>v), 1);
   const utilColors = { Passenger:'#7c3aed', Operations:'#22d3ee', Unassigned:'#c4b8d9' };
   const euBarsEl = document.getElementById('dashEndUserBars');
   if (euBarsEl) {
     euBarsEl.innerHTML = utilEntries.map(([u,v]) => `
-      <div class="dash-status-bar-item" onclick="dashFleetUtil('${u}')" style="cursor:pointer;" title="Click to filter Fleet Master by ${u} utilization">
+      <div class="dash-status-bar-item ${dashSelCls('util',u)}" ${dashClick('util',u)} style="cursor:pointer;">
         <div class="dash-status-bar-lbl" style="width:100px;">${u}</div>
         <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/utilMax*100))}%;background:${utilColors[u]||'#7c3aed'};"></div></div>
         <div class="dash-status-bar-val">${v}</div>
@@ -2705,14 +2831,14 @@ function renderDashboard() {
   }
 
   // ── Drivers by class bars ───────────────────────────────────
-  const clsGrp = grp(filtD, 'driver_class');
-  const clsEntries = Object.entries(clsGrp).filter(([k])=>k==='Heavy'||k==='Light');
+  const clsGrp = grp(dashPopulation('dclass').D, 'driver_class');
+  const clsEntries = dashWithSel(Object.entries(clsGrp).filter(([k])=>k==='Heavy'||k==='Light'),'dclass');
   const clsMax = Math.max(...clsEntries.map(([,v])=>v), 1);
   const clsColors = { Heavy:'#f59e0b', Light:'#22d3ee' };
   const clsBarsEl = document.getElementById('dashClassBars');
   if (clsBarsEl) {
     clsBarsEl.innerHTML = clsEntries.map(([c,v]) => `
-      <div class="dash-status-bar-item">
+      <div class="dash-status-bar-item ${dashSelCls('dclass',c)}" ${dashClick('dclass',c)} style="cursor:pointer;">
         <div class="dash-status-bar-lbl">${c}</div>
         <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/clsMax*100))}%;background:${clsColors[c]};"></div></div>
         <div class="dash-status-bar-val">${v}</div>
@@ -2721,27 +2847,16 @@ function renderDashboard() {
 
   // ── Driver status donut ──────────────────────────────────────
   const dStatColors = { Active:'#22c55e', 'Annual Leave':'#7c3aed', 'Sick Leave':'#ec4899', Inactive:'#9b8bb8', Resignation:'#f59e0b', Termination:'#ef4444', 'Police Custody':'#3d2563' };
-  const dStatGrp = grp(filtD, 'status');
-  const dStatEntries = Object.entries(dStatGrp).filter(([,v])=>v>0);
+  const dStatGrp = grp(dashPopulation('dstatus').D, 'status');
+  const dStatEntries = dashWithSel(Object.entries(dStatGrp).filter(([,v])=>v>0),'dstatus');
   const dStatTotal = dStatEntries.reduce((s,[,v])=>s+v,0) || 1;
   const dStatDonut = document.getElementById('dashDriverStatusDonut');
-  if (dStatDonut) {
-    const r=46, cx=60, cy=60, circ=2*Math.PI*r;
-    let html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f1edf9" stroke-width="16"/>`;
-    let cum=0;
-    dStatEntries.forEach(([k,v]) => {
-      const pct=v/dStatTotal, dash=pct*circ, gap=circ-dash;
-      html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${dStatColors[k]||'#a855f7'}" stroke-width="16" stroke-dasharray="${dash} ${gap}" transform="rotate(${-90+cum*360} ${cx} ${cy})"/>`;
-      cum+=pct;
-    });
-    html += `<text x="${cx}" y="${cy+6}" text-anchor="middle" fill="#3d2563" font-size="20" font-weight="800">${dStatTotal}</text>`;
-    dStatDonut.innerHTML = html;
-  }
+  if (dStatDonut) dStatDonut.innerHTML = dashDonutHTML(dStatEntries, 'dstatus', k=>dStatColors[k]||'#a855f7', {r:46,cx:60,cy:60,sw:16,fs:20,dy:6});
   const dStatLegendEl = document.getElementById('dashDriverStatusLegend');
   if (dStatLegendEl) {
     dStatLegendEl.innerHTML = dStatEntries.sort((a,b)=>b[1]-a[1]).map(([k,v]) => {
       const pct = Math.round(v/dStatTotal*100);
-      return `<div style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer;" onclick="dashDriverStatus('${k}')" title="Click to filter Driver Master by ${k}">
+      return `<div style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer;" class="dash-pick ${dashSelCls('dstatus',k)}" ${dashClick('dstatus',k)}>
         <span style="width:9px;height:9px;border-radius:50%;background:${dStatColors[k]||'#a855f7'};display:inline-block;flex-shrink:0;"></span>
         <span style="color:#6b5b8a;flex:1;font-weight:600;">${k}</span>
         <span style="color:#3d2563;font-weight:800;">${v}</span>
@@ -2752,27 +2867,16 @@ function renderDashboard() {
 
   // ── Drivers by Type donut (Inhouse vs Outsource) ──────────────
   const dTypeColors = { Inhouse:'#7c3aed', Outsource:'#22d3ee' };
-  const dTypeGrp = grp(filtD, 'driver_type');
-  const dTypeEntries = Object.entries(dTypeGrp).filter(([k,v]) => (k==='Inhouse'||k==='Outsource') && v>0);
+  const dTypeGrp = grp(dashPopulation('dtype').D, 'driver_type');
+  const dTypeEntries = dashWithSel(Object.entries(dTypeGrp).filter(([k,v]) => (k==='Inhouse'||k==='Outsource') && v>0),'dtype');
   const dTypeTotal = dTypeEntries.reduce((s,[,v])=>s+v,0) || 1;
   const dTypeDonut = document.getElementById('dashDriverTypeDonut');
-  if (dTypeDonut) {
-    const r=46, cx=60, cy=60, circ=2*Math.PI*r;
-    let html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f1edf9" stroke-width="16"/>`;
-    let cum=0;
-    dTypeEntries.forEach(([k,v]) => {
-      const pct=v/dTypeTotal, dash=pct*circ, gap=circ-dash;
-      html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${dTypeColors[k]}" stroke-width="16" stroke-dasharray="${dash} ${gap}" transform="rotate(${-90+cum*360} ${cx} ${cy})"/>`;
-      cum+=pct;
-    });
-    html += `<text x="${cx}" y="${cy+6}" text-anchor="middle" fill="#3d2563" font-size="20" font-weight="800">${dTypeTotal}</text>`;
-    dTypeDonut.innerHTML = html;
-  }
+  if (dTypeDonut) dTypeDonut.innerHTML = dashDonutHTML(dTypeEntries, 'dtype', k=>dTypeColors[k]||'#a855f7', {r:46,cx:60,cy:60,sw:16,fs:20,dy:6});
   const dTypeLegendEl = document.getElementById('dashDriverTypeLegend');
   if (dTypeLegendEl) {
     dTypeLegendEl.innerHTML = dTypeEntries.map(([k,v]) => {
       const pct = Math.round(v/dTypeTotal*100);
-      return `<div style="display:flex;align-items:center;gap:10px;">
+      return `<div class="dash-pick ${dashSelCls('dtype',k)}" ${dashClick('dtype',k)} style="display:flex;align-items:center;gap:10px;cursor:pointer;">
         <span style="width:14px;height:14px;border-radius:4px;background:${dTypeColors[k]};display:inline-block;flex-shrink:0;"></span>
         <div>
           <div style="font-size:13px;font-weight:800;color:#3d2563;">${v} <span style="font-size:11px;font-weight:600;color:#6b5b8a;">(${pct}%)</span></div>
@@ -2784,16 +2888,16 @@ function renderDashboard() {
 
   // ── GPS / RFID dashboard card ──────────────────────────────────
   const gpsTypes = {};
-  filtV.forEach(v => { gpsTypes[gpsGroupKey(v)] = (gpsTypes[gpsGroupKey(v)]||0)+1; });
+  dashPopulation('gps').V.forEach(v => { gpsTypes[gpsGroupKey(v)] = (gpsTypes[gpsGroupKey(v)]||0)+1; });
 
   const gpsColors = { 'GPS + RFID':'#22c55e', 'GPS Only':'#3b82f6', 'RFID Only':'#8b5cf6', 'Fitted':'#f59e0b', 'No GPS/RFID':'#ef4444' };
-  const gpsEntries = Object.entries(gpsTypes).sort((a,b)=>b[1]-a[1]);
+  const gpsEntries = dashWithSel(Object.entries(gpsTypes),'gps').sort((a,b)=>b[1]-a[1]);
   const gpsMax = Math.max(...gpsEntries.map(([,v])=>v),1);
 
   const gpsBarsEl = document.getElementById('dashGpsBars');
   if (gpsBarsEl) {
     gpsBarsEl.innerHTML = gpsEntries.map(([k,v]) => `
-      <div class="dash-status-bar-item" style="cursor:pointer;" onclick="dashFleetGps('${k}')" title="Filter by ${k}">
+      <div class="dash-status-bar-item ${dashSelCls('gps',k)}" ${dashClick('gps',k)} style="cursor:pointer;">
         <div class="dash-status-bar-lbl">${k}</div>
         <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/gpsMax*100))}%;background:${gpsColors[k]||'#94a3b8'};"></div></div>
         <div class="dash-status-bar-val">${v}</div>
@@ -2801,7 +2905,7 @@ function renderDashboard() {
   }
 
   // GPS donut
-  const noGps = gpsTypes['No GPS/RFID']||0;
+  const noGps = filtV.filter(v => gpsGroupKey(v) === 'No GPS/RFID').length;
   const withGps = filtV.length - noGps;
   const gpsCovPct = filtV.length ? Math.round(withGps/filtV.length*100) : 0;
   const gpsDonut = document.getElementById('dashGpsDonut');
