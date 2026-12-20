@@ -2431,7 +2431,7 @@ function setDashRegion(region) {
 }
 
 // ═══════════════════════════════════════════
-// DASHBOARD CUSTOMIZATION (admin-only, personal preference)
+// DASHBOARD CUSTOMIZATION (admin-only; the layout is shared with every user)
 // ═══════════════════════════════════════════
 const DASHBOARD_CARDS = [
   { key:'fleetStatus',          label:'Fleet by Status' },
@@ -2450,16 +2450,39 @@ const DASHBOARD_CARDS = [
 ];
 
 function dashLayoutKey() { return 'agfsDashLayout_' + (currentUser?.id || 'default'); }
+// One shared layout for everyone: whatever an admin sets (via Customize) is stored on the server together with the
+// field configs, and every user — admin or not — sees the dashboard cards in that order with that visibility.
+const DASH_SHARED_KEY = 'agfsDashLayout_shared';
+function getSharedDashLayout() {
+  try { const l = JSON.parse(localStorage.getItem(DASH_SHARED_KEY) || 'null'); return (l && l.order && l.visible) ? l : null; } catch(e) { return null; }
+}
+let _dashLayoutMigrationDone = false;
 function getDashLayout() {
+  const shared = getSharedDashLayout();
+  if (shared) return shared;
   try {
     const stored = JSON.parse(localStorage.getItem(dashLayoutKey()) || 'null');
     if (stored && stored.order && stored.visible) return stored;
   } catch(e) {}
   return { order: DASHBOARD_CARDS.map(c=>c.key), visible: Object.fromEntries(DASHBOARD_CARDS.map(c=>[c.key,true])) };
 }
-function saveDashLayout(layout) { localStorage.setItem(dashLayoutKey(), JSON.stringify(layout)); }
+function saveDashLayout(layout) {
+  // Admin-only action (the Customize button is admin-only): publish for everybody.
+  localStorage.setItem(DASH_SHARED_KEY, JSON.stringify(layout));
+  syncFieldConfigToSheet();
+}
 
 function applyDashLayout() {
+  // One-time hand-over: an admin who already arranged the dashboard before layouts were shared publishes that arrangement.
+  if (!_dashLayoutMigrationDone && currentUser?.role === 'admin' && GAS_URL && vehicles.length) {
+    _dashLayoutMigrationDone = true;
+    if (!getSharedDashLayout()) {
+      try {
+        const mine = JSON.parse(localStorage.getItem(dashLayoutKey()) || 'null');
+        if (mine && mine.order && mine.visible) saveDashLayout(mine);
+      } catch(e) {}
+    }
+  }
   const layout = getDashLayout();
   const order = layout.order.filter(k => DASHBOARD_CARDS.some(c=>c.key===k));
   DASHBOARD_CARDS.forEach(c => { if (!order.includes(c.key)) order.push(c.key); }); // any new cards added later
@@ -2531,6 +2554,8 @@ function dcustDrop(e) {
 
 function resetDashLayout() {
   localStorage.removeItem(dashLayoutKey());
+  localStorage.removeItem(DASH_SHARED_KEY);
+  syncFieldConfigToSheet();
   buildDashCustomizeMenu();
   applyDashLayout();
 }
@@ -5889,6 +5914,7 @@ function getAllFieldConfigs() {
     },
     vehicleIdCounter: getVehicleIdCounter(),
     replacementTx: getReplacementTransactions(),
+    dashLayout: getSharedDashLayout(),
   };
 }
 
@@ -5925,6 +5951,11 @@ function applyFieldConfigData(data) {
   }
   if (Array.isArray(data.replacementTx)) {
     localStorage.setItem('agfsReplacementTx', JSON.stringify(data.replacementTx));
+  }
+  if ('dashLayout' in data) {
+    if (data.dashLayout && data.dashLayout.order) localStorage.setItem(DASH_SHARED_KEY, JSON.stringify(data.dashLayout));
+    else localStorage.removeItem(DASH_SHARED_KEY);
+    try { if (document.getElementById('page-dash')) applyDashLayout(); } catch(e) {}
   }
   applyFieldConfigs();
   if (typeof renderFleet === 'function' && document.getElementById('page-fleet')?.classList.contains('active')) renderFleet();
