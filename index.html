@@ -2594,7 +2594,9 @@ function dashPopulation(exclude) {
 function dashSelCls(dim, key) { const s = dashSel[dim]; return !s.length ? '' : (s.includes(key) ? 'dsel-on' : 'dsel-dim'); }
 function dashClick(dim, key) { return `data-k="${_dEsc(key)}" onclick="dashPick('${dim}',this.dataset.k,event)" title="Click to filter the dashboard · Ctrl/Shift-click to pick several"`; }
 function dashWithSel(entries, dim) { const have = new Set(entries.map(e => e[0])); dashSel[dim].forEach(k => { if (!have.has(k)) entries.push([k, 0]); }); return entries; }
+function dashHintSeen() { try { return localStorage.getItem('agfsDashHintSeen') === '1'; } catch(e) { return false; } }
 function dashPick(dim, key, ev) {
+  try { localStorage.setItem('agfsDashHintSeen', '1'); } catch(e) {}
   const s = dashSel[dim], i = s.indexOf(key), multi = ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey);
   if (multi) { if (i >= 0) s.splice(i, 1); else s.push(key); }
   else if (i >= 0 && s.length === 1) s.length = 0;
@@ -2624,10 +2626,13 @@ function renderDashFilterBar(P) {
   Object.keys(dashSel).forEach(dim => dashSel[dim].forEach(k => chips.push(
     `<span class="dfb-chip"><b>${DASH_DIM_LABEL[dim]}:</b> ${_dEsc(k)} <span class="dfb-x" onclick="dashClearSel('${dim}',this.dataset.k)" data-k="${_dEsc(k)}" title="Remove this filter">✕</span></span>`)));
   if (!chips.length) {
+    if (dashHintSeen()) { el.className = 'dash-filterbar'; el.style.display = 'none'; el.innerHTML = ''; return; }
+    el.style.display = '';
     el.className = 'dash-filterbar dfb-idle';
     el.innerHTML = `<span class="dfb-hint">🖱 Click any bar, slice or legend row to filter the whole dashboard · <b>Ctrl / ⌘ / Shift</b>-click to select several · click again to clear</span>`;
     return;
   }
+  el.style.display = '';
   el.className = 'dash-filterbar';
   el.innerHTML = `<span class="dfb-lbl">🔎 Filters</span>${chips.join('')}
     <span class="dfb-count"><b>${P.V.length}</b> vehicles · <b>${P.D.length}</b> drivers</span>
