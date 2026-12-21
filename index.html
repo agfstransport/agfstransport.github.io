@@ -406,6 +406,42 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
 .dash-pick.dsel-on{background:#f1e9ff;box-shadow:0 0 0 2px #e4d7fb;}
 .dash-status-bar-fill{transition:width .25s ease;}
 @media print{.dash-filterbar.dfb-idle,.dfb-btn{display:none;}}
+
+/* ═════════ DASHBOARD CHART STYLES ═════════ */
+.hb-row{display:flex;align-items:center;gap:10px;padding:6px 8px;margin:0 -8px;border-radius:10px;cursor:pointer;transition:background .12s;}
+.hb-row:hover{background:#f6f2fd;}
+.hb-lbl{font-size:11px;color:#6b5b8a;width:134px;flex-shrink:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hb-track{flex:1;height:12px;border-radius:7px;background:#f1edf9;overflow:hidden;position:relative;}
+.hb-fill{height:100%;border-radius:7px;position:relative;transition:width .7s cubic-bezier(.4,0,.2,1);box-shadow:0 2px 6px rgba(61,37,99,.12);}
+.hb-dot{position:absolute;right:2px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;box-shadow:0 0 0 2px #fff;}
+.hb-val{font-size:12px;font-weight:800;color:#3d2563;min-width:58px;text-align:right;flex-shrink:0;}
+.hb-val span{font-size:10px;font-weight:700;color:#9b8bb8;margin-left:5px;}
+.hb-row.dsel-on{background:#f1e9ff;box-shadow:0 0 0 2px #ddd0fa;}
+.hb-row.dsel-dim{opacity:.38;}
+.vc-wrap{position:relative;display:flex;align-items:flex-end;justify-content:space-around;gap:8px;height:190px;padding:18px 4px 30px;}
+.vc-grid{position:absolute;left:0;right:0;top:18px;bottom:30px;pointer-events:none;}
+.vc-grid i{position:absolute;left:0;right:0;border-top:1px dashed #ece6f7;}
+.vc-col{position:relative;flex:1;max-width:84px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;border-radius:10px 10px 0 0;transition:background .12s;}
+.vc-col:hover{background:#f6f2fd;}
+.vc-bar{width:62%;max-width:46px;border-radius:9px 9px 3px 3px;box-shadow:0 4px 10px rgba(61,37,99,.15);transition:height .7s cubic-bezier(.4,0,.2,1);}
+.vc-val{font-size:12px;font-weight:800;color:#3d2563;margin-bottom:4px;}
+.vc-lbl{position:absolute;bottom:-26px;font-size:10px;font-weight:700;color:#6b5b8a;text-align:center;width:110%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vc-col.dsel-on{background:#f1e9ff;box-shadow:0 0 0 2px #ddd0fa;}
+.vc-col.dsel-dim{opacity:.38;}
+.sp-bar{display:flex;gap:3px;height:34px;border-radius:12px;overflow:hidden;margin:6px 0 14px;}
+.sp-seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;cursor:pointer;min-width:6px;transition:flex .6s ease,opacity .15s;text-shadow:0 1px 2px rgba(0,0,0,.2);}
+.sp-seg:hover{filter:brightness(1.08);}
+.sp-seg.dsel-dim,.sp-item.dsel-dim{opacity:.38;}
+.sp-leg{display:flex;flex-direction:column;gap:2px;}
+.sp-item{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#6b5b8a;padding:5px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;}
+.sp-item:hover{background:#f6f2fd;}
+.sp-item span{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.sp-item b{margin-left:auto;color:#3d2563;font-weight:800;}
+.sp-item em{font-style:normal;font-size:10px;color:#9b8bb8;min-width:30px;text-align:right;}
+.sp-item.dsel-on{background:#f1e9ff;box-shadow:0 0 0 2px #ddd0fa;}
+.dn-seg{transition:opacity .15s,stroke-width .15s;}
+.dn-seg:hover{stroke-width:21;}
+
 /* ═════════ DESIGN LAYER (visual polish — same palette, refined type, spacing, depth) ═════════ */
 :root{
   --radius:12px; --radius-sm:8px;
@@ -634,7 +670,7 @@ td strong{font-weight:700;color:var(--navy);}
     <div class="topbar-logo">
       <svg width="100" height="37" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" overflow="hidden"><defs><clipPath id="clip2"><rect x="873" y="21" width="145" height="54"/></clipPath></defs><g clip-path="url(#clip2)" transform="translate(-873 -21) scale(0.69)"><path d="M86.4135 21.7971C85.6818 21.8592 84.5235 22.3452 84.1131 23.2902L84.1131 21.9024 82.0854 21.9024 82.0854 32.0976C82.0854 32.0976 84.1266 32.0976 84.1266 32.0976L84.1266 25.6689C84.1104 24.4647 85.0716 23.6277 85.9842 23.5521 86.5944 23.5062 87.0507 23.598 87.6744 24.0246L88.7409 22.4397C88.101 21.9375 87.3234 21.7242 86.4108 21.7998Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M78.7104 17.6553C78.0381 17.6553 77.4927 18.2007 77.4927 18.873 77.4927 19.5453 78.0381 20.0907 78.7104 20.0907 79.3827 20.0907 79.9281 19.5453 79.9281 18.873 79.9281 18.2007 79.3827 17.6553 78.7104 17.6553Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M77.6952 21.9024 79.7202 21.9024 79.7202 32.0976 77.6952 32.0976Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M73.8099 32.0976 76.0158 32.0976 76.0158 31.9977C76.0158 31.9977 75.6216 31.6035 75.4461 30.6963 75.4029 30.4479 75.3732 30.1482 75.3705 29.7756L75.3705 25.5474C75.3705 22.41 73.4967 21.6918 70.7994 21.7836 69.5034 21.8295 67.9509 22.545 67.4325 22.9581L68.3154 24.4215C69.1227 23.8734 70.0218 23.4765 70.9506 23.4306 72.2142 23.3685 73.3428 23.8275 73.3428 25.2585L73.3428 25.6554C72.9459 25.6257 72.0306 25.6392 71.6364 25.6554 68.7555 25.7742 66.8115 26.7219 66.8115 29.0709 66.8115 30.8988 68.2884 32.3163 70.4835 32.3163 72.6786 32.3163 73.2969 31.1202 73.4238 30.9123L73.8099 32.1003ZM73.3428 28.0395C73.3428 29.3895 72.2574 30.5883 70.9722 30.5883 70.1406 30.5883 68.6988 30.2805 68.7717 28.8468 68.8635 27.5994 70.3701 27.1512 72.3141 27.1053 72.6489 27.0972 73.008 27.0945 73.3455 27.1053L73.3455 28.0395Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M64.3383 21.7971C63.6066 21.8592 62.4483 22.3452 62.0379 23.2902L62.0379 21.9024 60.0102 21.9024 60.0102 32.0976C60.0102 32.0976 62.0514 32.0976 62.0514 32.0976L62.0514 25.6689C62.0352 24.4647 62.9964 23.6277 63.909 23.5521 64.5192 23.5062 64.9755 23.598 65.5992 24.0246L66.6657 22.4397C66.0258 21.9375 65.2482 21.7242 64.3356 21.7998Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M58.374 32.0976 58.374 31.9977C58.374 31.9977 58.0068 31.6089 57.8259 30.7449 57.7692 30.4695 57.7287 30.1266 57.726 29.6892L57.7422 21.9024 55.7145 21.9024 55.7145 27.4806C55.7145 29.0763 55.0314 30.4371 53.19 30.4371 52.0776 30.4533 51.0381 29.6784 51.0381 28.3986L51.0381 21.9051C51.0381 21.9051 49.0131 21.9051 49.0131 21.9051L49.0131 28.6578C49.0131 31.4928 50.9841 32.3163 52.9497 32.3163 54.3807 32.3163 55.3824 31.6116 55.7847 30.9123L56.1708 32.1003 58.3767 32.1003Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M43.1595 21.5865C41.7879 21.6027 40.5999 22.4235 40.068 23.3091L40.068 17.8686 38.0403 17.8686 38.0403 32.1003 40.068 32.1003 40.068 26.8299C40.068 25.5663 40.3434 24.4836 41.3181 23.814 41.8824 23.4171 42.3549 23.3712 42.8409 23.3712 43.8318 23.3712 44.8227 24.2244 44.8227 25.5339L44.8227 32.0976 46.8639 32.0976 46.8639 25.3503C46.8639 22.5153 45.2493 21.5568 43.1622 21.5865Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M30.7827 19.6938C32.1381 19.6776 33.372 20.0448 34.3926 20.9277L35.7939 19.3428C34.5141 18.2763 33.2046 17.6526 30.7665 17.6526 25.8903 17.6526 22.9824 20.9331 22.9824 24.9642 22.9824 29.9916 27.0162 32.3082 30.8259 32.3082 32.8968 32.3082 34.9245 31.8357 35.7318 31.3335L35.7318 24.1542 30.5208 24.1542 29.5461 26.1819 33.6906 26.1819 33.7068 26.1981 33.7068 29.8134C32.9454 30.1482 31.7574 30.3021 30.996 30.3021 29.7459 30.3021 25.2666 29.6784 25.2666 24.9993 25.2666 21.3732 28.1016 19.6965 30.7827 19.6965Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M17.5122 32.0976 17.5122 31.9977C17.5122 31.9977 17.1072 31.6251 16.9344 30.6801 16.902 30.4641 16.8804 30.2076 16.8804 29.8971L16.8804 17.8686 14.8392 17.8686 14.8392 30.9015C14.8392 31.7358 15.3414 32.049 15.4359 32.1003L17.5122 32.1003Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M5.6835 17.8659 0 32.0976 2.1789 32.0976 3.4884 28.8063 10.071 28.8063 11.3805 32.0976 13.5594 32.0976 7.8759 17.8659 5.6808 17.8659ZM4.2201 27.0081 6.7959 20.5632 9.3717 27.0081 4.2201 27.0081Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M94.2948 27C94.2948 27 105.122 37.827 110.487 43.1919 115.455 48.1599 116.465 52.7715 116.643 53.8893 116.659 53.9946 116.788 54.0351 116.864 53.9595L143.826 26.9973C143.826 26.9973 132.999 16.1703 127.634 10.8054 122.666 5.8374 121.657 1.2258 121.478 0.108 121.462 0.0027 121.333-0.0378 121.257 0.0378L94.2948 27ZM100.297 27 119.84 7.4574C119.899 7.398 119.999 7.4304 120.015 7.5141 120.112 8.0919 120.714 9.8928 124.313 13.4919 128.066 17.2449 137.822 27 137.822 27L118.279 46.5426C118.22 46.602 118.12 46.5696 118.103 46.4859 118.006 45.9081 117.404 44.1072 113.805 40.5081 110.052 36.7551 100.297 27 100.297 27Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M114.561 27C114.561 23.1201 114.224 22.1616 114.224 22.1616 114.224 22.1616 115.182 22.4991 119.062 22.4991 122.942 22.4991 123.9 22.1616 123.9 22.1616 123.9 22.1616 123.563 23.1201 123.563 27 123.563 30.8799 123.9 31.8384 123.9 31.8384 123.9 31.8384 122.942 31.5009 119.062 31.5009 115.182 31.5009 114.224 31.8384 114.224 31.8384 114.224 31.8384 114.561 30.8799 114.561 27Z" fill="#DE0090" transform="matrix(1.00757 0 0 1 873.042 21)"/></g></svg>
       <span>AGFS Transport — Fleet & Driver Master</span>
-      <span id="appBuildTag" style="font-size:10px;font-weight:500;color:#8b86a8;margin-left:10px;letter-spacing:.3px;" title="If this is missing or older than expected, the previous index.html is still being served — hard-refresh (Ctrl+F5)">build 21-Dec-26 · approval-direct</span>
+      <span id="appBuildTag" style="font-size:10px;font-weight:500;color:#8b86a8;margin-left:10px;letter-spacing:.3px;" title="If this is missing or older than expected, the previous index.html is still being served — hard-refresh (Ctrl+F5)">build 21-Dec-26 · chart-style</span>
     </div>
     <div class="topbar-right">
       <button onclick="refreshData()" id="refreshBtn" title="Sync latest data from Google Sheet" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);border:none;border-radius:6px;color:#fff;padding:5px 12px;cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(124,58,237,0.3);"><i class="ti ti-refresh" aria-hidden="true" style="font-size:13px;"></i> Sync</button>
@@ -2651,16 +2687,49 @@ function dashClearSel(dim, key) {
   else { const i = dashSel[dim].indexOf(key); if (i >= 0) dashSel[dim].splice(i, 1); }
   renderDashboard();
 }
+
+/* ── Dashboard chart styles (presentation only; click/cross-filter behaviour unchanged) ── */
+function _dEmpty(msg){ return `<div style="font-size:11px;color:#9b8bb8;padding:8px 0;">${msg}</div>`; }
+function dashBarsHTML(entries, dim, colorOf, emptyMsg) {
+  if (!entries.length) return _dEmpty(emptyMsg);
+  const max = Math.max(...entries.map(([,v])=>v),1), total = entries.reduce((t,[,v])=>t+v,0) || 1;
+  return entries.map(([k,v],i) => { const c = colorOf(k,i), pct = Math.round(v/total*100);
+    return `<div class="hb-row ${dashSelCls(dim,k)}" ${dashClick(dim,k)} title="${_dEsc(k)}: ${v} (${pct}%)">
+      <div class="hb-lbl">${_dEsc(k)}</div>
+      <div class="hb-track"><div class="hb-fill" style="width:${Math.max(3,v/max*100)}%;background:linear-gradient(90deg,${c}b8,${c});"><span class="hb-dot" style="background:${c};"></span></div></div>
+      <div class="hb-val">${v}<span>${pct}%</span></div></div>`; }).join('');
+}
+function dashColumnsHTML(entries, dim, colorOf, emptyMsg) {
+  if (!entries.length) return _dEmpty(emptyMsg);
+  const max = Math.max(...entries.map(([,v])=>v),1), total = entries.reduce((t,[,v])=>t+v,0) || 1;
+  return `<div class="vc-wrap"><div class="vc-grid"><i style="bottom:0"></i><i style="bottom:33%"></i><i style="bottom:66%"></i><i style="bottom:99%"></i></div>` +
+    entries.map(([k,v],i) => { const c = colorOf(k,i), pct = Math.round(v/total*100);
+      return `<div class="vc-col ${dashSelCls(dim,k)}" ${dashClick(dim,k)} title="${_dEsc(k)}: ${v} (${pct}%)">
+        <div class="vc-val">${v}</div>
+        <div class="vc-bar" style="height:${Math.max(4,v/max*100)}%;background:linear-gradient(180deg,${c},${c}99);"></div>
+        <div class="vc-lbl">${_dEsc(k)}</div></div>`; }).join('') + `</div>`;
+}
+function dashSplitHTML(entries, dim, colorOf, emptyMsg) {
+  if (!entries.length) return _dEmpty(emptyMsg);
+  const total = entries.reduce((t,[,v])=>t+v,0) || 1;
+  return `<div class="sp-bar">` + entries.map(([k,v],i) => { const c = colorOf(k,i);
+      return `<div class="sp-seg ${dashSelCls(dim,k)}" ${dashClick(dim,k)} style="flex:${v};background:linear-gradient(180deg,${c},${c}cc);" title="${_dEsc(k)}: ${v}">${v/total>=0.09?Math.round(v/total*100)+'%':''}</div>`; }).join('') + `</div>` +
+    `<div class="sp-leg">` + entries.map(([k,v],i) => { const c = colorOf(k,i);
+      return `<div class="sp-item ${dashSelCls(dim,k)}" ${dashClick(dim,k)}><span style="background:${c}"></span>${_dEsc(k)}<b>${v}</b><em>${Math.round(v/total*100)}%</em></div>`; }).join('') + `</div>`;
+}
+
 function dashDonutHTML(entries, dim, colorOf, o) {
   const total = entries.reduce((t,[,v]) => t+v, 0) || 1, circ = 2*Math.PI*o.r, act = dashSel[dim].length;
+  const n = entries.filter(([,v])=>v).length, gap = n>1 ? Math.min(3, circ/total*0.5) : 0;
   let html = `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="none" stroke="#f1edf9" stroke-width="${o.sw}"/>`, cum = 0;
   entries.forEach(([k,v],i) => {
     if (!v) return;
-    const dash = v/total*circ, op = act && !dashSel[dim].includes(k) ? 0.28 : 1;
-    html += `<circle data-k="${_dEsc(k)}" onclick="dashPick('${dim}',this.dataset.k,event)" cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="none" stroke="${colorOf(k,i)}" stroke-width="${o.sw}" stroke-dasharray="${dash} ${circ-dash}" transform="rotate(${-90+cum*360} ${o.cx} ${o.cy})" opacity="${op}" style="cursor:pointer;"><title>${_dEsc(k)}: ${v}</title></circle>`;
+    const dash = Math.max(0.5, v/total*circ - gap), op = act && !dashSel[dim].includes(k) ? 0.28 : 1;
+    html += `<circle class="dn-seg" data-k="${_dEsc(k)}" onclick="dashPick('${dim}',this.dataset.k,event)" cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="none" stroke="${colorOf(k,i)}" stroke-width="${o.sw}" stroke-linecap="butt" stroke-dasharray="${dash} ${circ-dash}" transform="rotate(${-90+cum*360} ${o.cx} ${o.cy})" opacity="${op}" style="cursor:pointer;"><title>${_dEsc(k)}: ${v} (${Math.round(v/total*100)}%)</title></circle>`;
     cum += v/total;
   });
-  return html + `<text x="${o.cx}" y="${o.cy+o.dy}" text-anchor="middle" fill="#3d2563" font-size="${o.fs}" font-weight="800" pointer-events="none">${entries.reduce((t,[,v])=>t+v,0)}</text>`;
+  const t = entries.reduce((a,[,v])=>a+v,0);
+  return html + `<text x="${o.cx}" y="${o.cy+o.dy-3}" text-anchor="middle" fill="#3d2563" font-size="${o.fs}" font-weight="800" pointer-events="none">${t}</text><text x="${o.cx}" y="${o.cy+o.dy+9}" text-anchor="middle" fill="#9b8bb8" font-size="7" font-weight="700" letter-spacing="1" pointer-events="none">TOTAL</text>`;
 }
 function renderDashFilterBar(P) {
   const el = document.getElementById('dashFilterBar'); if (!el) return;
@@ -2783,12 +2852,7 @@ function renderDashboard() {
   const statMax = Math.max(...statEntries.map(([,v])=>v), 1);
   const statusBarsEl = document.getElementById('dashStatusBars');
   if (statusBarsEl) {
-    statusBarsEl.innerHTML = statEntries.map(([s,c]) => `
-      <div class="dash-status-bar-item ${dashSelCls('vstatus',s)}" ${dashClick('vstatus',s)} style="cursor:pointer;">
-        <div class="dash-status-bar-lbl">${s}</div>
-        <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(c/statMax*100))}%;background:${statusColors[s]||'#a855f7'};"></div></div>
-        <div class="dash-status-bar-val">${c}</div>
-      </div>`).join('') || '<div style="font-size:11px;color:#9b8bb8;padding:8px 0;">No fleet data yet.</div>';
+    statusBarsEl.innerHTML = dashBarsHTML(statEntries,'vstatus',(k)=>statusColors[k]||'#a855f7','No fleet data yet.');
   }
 
   // ── Fleet by ownership donut ────────────────────────────────
@@ -2819,12 +2883,7 @@ function renderDashboard() {
   const catColors = ['#7c3aed','#ff5d8f','#22d3ee','#f59e0b','#22c55e','#ec4899'];
   const catBarsEl = document.getElementById('dashCatBars');
   if (catBarsEl) {
-    catBarsEl.innerHTML = catEntries.map(([c,v],i) => `
-      <div class="dash-status-bar-item ${dashSelCls('category',c)}" ${dashClick('category',c)} style="cursor:pointer;">
-        <div class="dash-status-bar-lbl">${c}</div>
-        <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/catMax*100))}%;background:${catColors[i%catColors.length]};"></div></div>
-        <div class="dash-status-bar-val">${v}</div>
-      </div>`).join('') || '<div style="font-size:11px;color:#9b8bb8;padding:8px 0;">No fleet data yet.</div>';
+    catBarsEl.innerHTML = dashColumnsHTML(catEntries,'category',(k,i)=>catColors[i%catColors.length],'No fleet data yet.');
   }
 
   // ── Fleet & Drivers by region donut ──────────────────────────
@@ -2854,12 +2913,7 @@ function renderDashboard() {
   const dLocMax = Math.max(...dLocEntries.map(([,v])=>v), 1);
   const dLocBarsEl = document.getElementById('dashDriverLocBars');
   if (dLocBarsEl) {
-    dLocBarsEl.innerHTML = dLocEntries.map(([l,v],i) => `
-      <div class="dash-status-bar-item ${dashSelCls('region',l)}" ${dashClick('region',l)} style="cursor:pointer;">
-        <div class="dash-status-bar-lbl">${l}</div>
-        <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/dLocMax*100))}%;background:${regColors[i%regColors.length]};"></div></div>
-        <div class="dash-status-bar-val">${v}</div>
-      </div>`).join('') || '<div style="font-size:11px;color:#9b8bb8;padding:8px 0;">No driver data yet.</div>';
+    dLocBarsEl.innerHTML = dashBarsHTML(dLocEntries,'region',(k,i)=>regColors[i%regColors.length],'No driver data yet.');
   }
 
   // ── Fleet by Utilization bars ───────────────────────────────
@@ -2870,12 +2924,7 @@ function renderDashboard() {
   const utilColors = { Passenger:'#7c3aed', Operations:'#22d3ee', Unassigned:'#c4b8d9' };
   const euBarsEl = document.getElementById('dashEndUserBars');
   if (euBarsEl) {
-    euBarsEl.innerHTML = utilEntries.map(([u,v]) => `
-      <div class="dash-status-bar-item ${dashSelCls('util',u)}" ${dashClick('util',u)} style="cursor:pointer;">
-        <div class="dash-status-bar-lbl" style="width:100px;">${u}</div>
-        <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/utilMax*100))}%;background:${utilColors[u]||'#7c3aed'};"></div></div>
-        <div class="dash-status-bar-val">${v}</div>
-      </div>`).join('') || '<div style="font-size:11px;color:#9b8bb8;padding:8px 0;">No utilization data yet.</div>';
+    euBarsEl.innerHTML = dashSplitHTML(utilEntries,'util',(k)=>utilColors[k]||'#7c3aed','No utilization data yet.');
   }
 
   // ── Drivers by class bars ───────────────────────────────────
@@ -2885,12 +2934,7 @@ function renderDashboard() {
   const clsColors = { Heavy:'#f59e0b', Light:'#22d3ee' };
   const clsBarsEl = document.getElementById('dashClassBars');
   if (clsBarsEl) {
-    clsBarsEl.innerHTML = clsEntries.map(([c,v]) => `
-      <div class="dash-status-bar-item ${dashSelCls('dclass',c)}" ${dashClick('dclass',c)} style="cursor:pointer;">
-        <div class="dash-status-bar-lbl">${c}</div>
-        <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/clsMax*100))}%;background:${clsColors[c]};"></div></div>
-        <div class="dash-status-bar-val">${v}</div>
-      </div>`).join('') || '<div style="font-size:11px;color:#9b8bb8;padding:8px 0;">No driver class data yet.</div>';
+    clsBarsEl.innerHTML = dashSplitHTML(clsEntries,'dclass',(k)=>clsColors[k],'No driver class data yet.');
   }
 
   // ── Driver status donut ──────────────────────────────────────
@@ -2944,12 +2988,7 @@ function renderDashboard() {
 
   const gpsBarsEl = document.getElementById('dashGpsBars');
   if (gpsBarsEl) {
-    gpsBarsEl.innerHTML = gpsEntries.map(([k,v]) => `
-      <div class="dash-status-bar-item ${dashSelCls('gps',k)}" ${dashClick('gps',k)} style="cursor:pointer;">
-        <div class="dash-status-bar-lbl">${k}</div>
-        <div class="dash-status-bar-track"><div class="dash-status-bar-fill" style="width:${Math.max(4,Math.round(v/gpsMax*100))}%;background:${gpsColors[k]||'#94a3b8'};"></div></div>
-        <div class="dash-status-bar-val">${v}</div>
-      </div>`).join('') || '<div style="font-size:11px;color:#9b8bb8;padding:8px 0;">No GPS data yet.</div>';
+    gpsBarsEl.innerHTML = dashBarsHTML(gpsEntries,'gps',(k)=>gpsColors[k]||'#94a3b8','No GPS data yet.');
   }
 
   // GPS donut
@@ -2961,9 +3000,11 @@ function renderDashboard() {
     const r=38,cx=50,cy=50,circ=2*Math.PI*r;
     const dash1=gpsCovPct/100*circ, dash2=circ-dash1;
     gpsDonut.innerHTML = `
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f1edf9" stroke-width="14"/>
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#22c55e" stroke-width="14" stroke-dasharray="${dash1} ${dash2}" transform="rotate(-90 ${cx} ${cy})"/>
-      <text x="${cx}" y="${cy+5}" text-anchor="middle" fill="#3d2563" font-size="14" font-weight="800">${gpsCovPct}%</text>`;
+      <defs><linearGradient id="gpsGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#86efac"/><stop offset="1" stop-color="#16a34a"/></linearGradient></defs>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fee2e2" stroke-width="14"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#gpsGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(0,dash1-(gpsCovPct<100?2:0))} ${circ}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-dasharray .6s ease"/>
+      <text x="${cx}" y="${cy+3}" text-anchor="middle" fill="#3d2563" font-size="15" font-weight="800">${gpsCovPct}%</text>
+      <text x="${cx}" y="${cy+14}" text-anchor="middle" fill="#9b8bb8" font-size="6.5" font-weight="700" letter-spacing="1">COVERED</text>`;
   }
   const gpsLegEl = document.getElementById('dashGpsDonutLegend');
   if (gpsLegEl) {
