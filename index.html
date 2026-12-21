@@ -436,7 +436,7 @@ td,.kpi-val,.dsc-val,.dsp-val,.sc-val,.dash-kpi-val{font-variant-numeric:tabular
 .nav-tab.active .nav-cnt{background:var(--pink);color:#fff;}
 
 /* page + section headers */
-.page{padding:26px 28px 40px;max-width:1520px;}
+.page{padding:26px 28px 40px;max-width:2300px;}
 .section-hd h2{font-size:17px;font-weight:800;letter-spacing:-.2px;}
 .section-hd .line{background:linear-gradient(90deg,var(--border),transparent);}
 
@@ -527,7 +527,7 @@ td strong{font-weight:700;color:var(--navy);}
 ::selection{background:rgba(222,0,144,.18);}
 
 /* ═════════ DASHBOARD POLISH ═════════ */
-#page-dash{max-width:none !important;padding:24px max(24px,calc((100vw - 1480px)/2)) 40px !important;min-height:calc(100vh - 110px);}
+#page-dash{max-width:none !important;padding:24px max(28px,calc((100vw - 2300px)/2)) 40px !important;min-height:calc(100vh - 110px);}
 .dash-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
 .dash-title{font-size:26px;font-weight:800;color:#2a1650;letter-spacing:-.5px;line-height:1.1;}
 .dash-subtitle{font-size:12.5px;color:#5b4a7e;margin-top:4px;font-weight:500;}
@@ -736,10 +736,19 @@ td strong{font-weight:700;color:var(--navy);}
       .dash-alert-empty{font-size:12px;color:#94a3b8;padding:6px 2px;}
     </style>
     <style>
-      #dashCardsContainer{display:flex;flex-wrap:wrap;gap:14px;}
-      .dcard-third{flex:1 1 320px;}
-      .dcard-half{flex:1 1 460px;}
-      .dcard-full{flex:1 1 100%;}
+      /* 12-column grid: rows stay aligned and the cards fill the full width on any screen size */
+      #dashCardsContainer{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;}
+      #dashCardsContainer > *{min-width:0;}
+      .dcard-third{grid-column:span 4;}
+      .dcard-half{grid-column:span 6;}
+      .dcard-full{grid-column:1 / -1;}
+      /* keep donut + legend groups compact and centred so wide cards don't look empty */
+      #dashRegionDonut2Wrap,[data-dash-card="gpsCoverage"] > div:nth-of-type(2),[data-dash-card="driverStatus"] > div:nth-of-type(2),[data-dash-card="driversByType"] > div:nth-of-type(2){justify-content:center;gap:30px;}
+      #dashRegionLegend{flex:0 1 540px !important;}
+      #dashGpsDonutLegend,#dashDriverStatusLegend{flex:0 1 380px !important;}
+      #dashDriverTypeLegend{flex:0 1 auto !important;}
+      @media(max-width:1100px){.dcard-third{grid-column:span 6;}.dcard-half{grid-column:1 / -1;}}
+      @media(max-width:700px){.dcard-third{grid-column:1 / -1;}}
     </style>
 
     <!-- ══════════ CUSTOMIZABLE DASHBOARD CARDS ══════════ -->
