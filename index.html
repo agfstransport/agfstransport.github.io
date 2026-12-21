@@ -1585,6 +1585,13 @@ td strong{font-weight:700;color:var(--navy);}
 
 <!-- POOL VEHICLE MODAL -->
 <!-- VEHICLE PROFILE -->
+<div class="modal-ov" id="countCheckModal" onclick="if(event.target===this)closeModal('countCheckModal')">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-hd"><h2>🔍 Fleet count check</h2><button class="m-close" onclick="closeModal('countCheckModal')">✕</button></div>
+    <div class="modal-body" id="countCheckBody" style="max-height:70vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
 <div class="modal-ov" id="vehicleProfileModal" onclick="if(event.target===this)closeModal('vehicleProfileModal')">
   <div class="modal vp-modal">
     <div class="vp-head">
@@ -2413,22 +2420,17 @@ function renderAll() {
 // ═══════════════════════════════════════════
 // COUNTS
 // ═══════════════════════════════════════════
-function updateCounts() {
-  const c = { total: vehicles.length, active: 0, deployed: 0, maint: 0, loss: 0, defleet: 0 };
-  vehicles.forEach(v => {
-    if (v.status === 'Active') c.active++;
-    if (v.status === 'Idle') c.deployed++;
-    if (v.status === 'Under Maintenance') c.maint++;
-    if (v.status === 'Total Loss') c.loss++;
-    if (v.status === 'De-fleet') c.defleet++;
-  });
-  ['total','active','deployed','maint','loss','defleet'].forEach(k => {
-    const el = document.getElementById('d-'+k); if(el) el.textContent = c[k];
-  });
-  const dd = document.getElementById('d-drivers'); if(dd) dd.textContent = drivers.length;
-  const nf = document.getElementById('nc-fleet'); if(nf) nf.textContent = vehicles.filter(v=>v.is_replacement_pool!=='true').length;
-  const nd = document.getElementById('nc-drivers'); if(nd) nd.textContent = drivers.length;
+// Tab badges. Single source of truth: Fleet Master = every vehicle except replacement-pool / swapped-out ones — exactly
+// the population the dashboard and the Fleet Master table use, so the three numbers can never disagree.
+function refreshNavCounts() {
+  const nf = document.getElementById('nc-fleet'); if (nf) nf.textContent = vehicles.filter(v => v.is_replacement_pool !== 'true').length;
+  const nd = document.getElementById('nc-drivers'); if (nd) nd.textContent = drivers.length;
   updatePermitCount();
+}
+function updateCounts() {
+  refreshNavCounts();
+  // Dashboard tiles are owned by renderDashboard() (it applies the pool exclusion and the dashboard filters).
+  try { renderDashboard(); } catch(e) {}
 }
 
 // ═══════════════════════════════════════════
@@ -2707,6 +2709,7 @@ function renderDashboard() {
 
   // ── Dashboard region filter ───────────────────────────────
   const _fleetV = vehicles.filter(v => v.is_replacement_pool !== 'true'); // same population as Fleet Master (pool / swapped-out vehicles excluded)
+  refreshNavCounts();
   dashRefreshCatMap();
   const _P = dashPopulation(null);           // everything the current selections leave in
   const filtV = _P.V, filtD = _P.D;
@@ -3511,6 +3514,55 @@ function toggleFleetReplFilter() {
   renderFleet();
 }
 
+// Explains any gap between the dashboard's Total Fleet and the number of rows Fleet Master is showing.
+function openFleetCountCheck() {
+  const norm = p => String(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const pop = vehicles.filter(v => v.is_replacement_pool !== 'true');
+  const shown = getFilteredFleet();
+  const shownSet = new Set(shown);
+  const hidden = pop.filter(v => !shownSet.has(v));
+  const dashTotal = document.getElementById('d-total')?.textContent || '—';
+  // active filters
+  const act = [];
+  const lbl = { status:'Status', category:'Category', own:'Own/Rental', region:'Region', utilization:'Utilization', assigned_project:'Project', gps_rfid:'GPS/RFID' };
+  Object.keys(lbl).forEach(k => { const sel = fleetMselState[k] || []; if (sel.length) act.push(`${lbl[k]}: ${sel.map(x => x === '__unset__' ? '(blank)' : x).join(', ')}`); });
+  const q = document.getElementById('fleetSearch')?.value.trim(); if (q) act.push(`Search box: "${q}"`);
+  const jc = document.getElementById('fleetJobCode')?.value.trim(); if (jc) act.push(`Job code: "${jc}"`);
+  if (dashboardQuickFilter && /^fleet/.test(dashboardQuickFilter.scope || '')) act.push(`Dashboard drill-down (${dashboardQuickFilter.scope} / ${dashboardQuickFilter.mode})`);
+  if (fleetShowReplOnly) act.push('"Standing In (Replacements)" only');
+  // duplicate / blank plates
+  const byPlate = {}; pop.forEach(v => { const k = norm(v.plate); (byPlate[k] = byPlate[k] || []).push(v); });
+  const dupes = Object.entries(byPlate).filter(([k, a]) => k && a.length > 1);
+  const blanks = pop.filter(v => !norm(v.plate));
+  const pool = vehicles.length - pop.length;
+  const why = v => {
+    const r = [];
+    Object.keys(lbl).forEach(k => { const sel = fleetMselState[k] || []; if (sel.length && !(sel.includes('__unset__') && !v[k]) && !sel.includes(v[k])) r.push(`${lbl[k]} = ${v[k] || '(blank)'}`); });
+    if (q && ![v.plate,v.make,v.end_user,v.region,v.remarks,v.reg,v.category,v.owner,v.job_code,v.designation].join(' ').toLowerCase().includes(q.toLowerCase())) r.push('does not match the search box');
+    if (jc && !(v.job_code||'').toLowerCase().includes(jc.toLowerCase())) r.push(`Job code = ${v.job_code || '(blank)'}`);
+    if (fleetShowReplOnly) r.push('not a stand-in replacement');
+    if (!r.length && dashboardQuickFilter) r.push('dashboard drill-down filter');
+    return r.join(' · ') || 'filter';
+  };
+  const row = (a, b, strong) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;">${a}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;${strong?'font-weight:800;':''}">${b}</td></tr>`;
+  let html = `<table style="width:100%;border-collapse:collapse;font-size:13px;">
+    ${row('Records loaded from the sheet', vehicles.length)}
+    ${row('− Replacement pool / swapped-out vehicles (not Fleet Master)', pool)}
+    ${row('= Fleet Master population (what the dashboard counts)', pop.length, true)}
+    ${row('Dashboard "Total Fleet" tile right now', dashTotal)}
+    ${row('Rows Fleet Master is showing now', shown.length, true)}
+    ${row('Hidden only because of filters', hidden.length, true)}</table>`;
+  if (dashTotal !== String(pop.length)) html += `<div style="margin-top:10px;padding:8px 10px;background:#fff7ed;border-radius:8px;font-size:12px;color:#9a3412;">The dashboard tile differs from the full population because a dashboard filter is active — click <b>Clear all</b> there.</div>`;
+  html += `<div style="margin:14px 0 6px;font-weight:700;">Filters currently set in Fleet Master</div>` + (act.length ? `<ul style="margin:0 0 0 18px;font-size:13px;">${act.map(a => `<li>${_dEsc(a)}</li>`).join('')}</ul>` : `<div style="font-size:13px;color:#15803d;">None — the table shows everyone.</div>`);
+  if (hidden.length) html += `<div style="margin:14px 0 6px;font-weight:700;">Vehicles counted by the dashboard but hidden in the table (${hidden.length})</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">${hidden.slice(0, 40).map(v => `<tr><td style="padding:5px 8px;border-bottom:1px solid #eee;"><b class="plate-link" onclick="closeModal('countCheckModal');openVehicleProfile('${v.plate}')">${_dEsc(v.plate || '(no plate)')}</b></td><td style="padding:5px 8px;border-bottom:1px solid #eee;color:#64748b;">${_dEsc(v.status || '—')} · ${_dEsc(v.region || '—')}</td><td style="padding:5px 8px;border-bottom:1px solid #eee;color:#b45309;">${_dEsc(why(v))}</td></tr>`).join('')}</table>
+    <div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="closeModal('countCheckModal');clearFleetFilters();">Clear all Fleet Master filters</button></div>`;
+  if (dupes.length) html += `<div style="margin:14px 0 6px;font-weight:700;color:#b91c1c;">Duplicate plates (${dupes.length}) — each extra row inflates both counts</div><ul style="margin:0 0 0 18px;font-size:13px;">${dupes.map(([k, a]) => `<li>${_dEsc(a[0].plate)} × ${a.length}</li>`).join('')}</ul>`;
+  if (blanks.length) html += `<div style="margin:14px 0 6px;font-weight:700;color:#b91c1c;">Rows with no plate (${blanks.length})</div>`;
+  if (!hidden.length && !dupes.length && !blanks.length) html += `<div style="margin-top:12px;font-size:13px;">Nothing is hidden: the table and the dashboard use the same ${pop.length} vehicles. If the two numbers you see still differ, refresh once (Sync) — one of the screens was showing older data.</div>`;
+  document.getElementById('countCheckBody').innerHTML = html;
+  document.getElementById('countCheckModal').classList.add('open');
+}
 function getFilteredFleet() {
   const q       = document.getElementById('fleetSearch')?.value.toLowerCase() || '';
   const jcFilter= document.getElementById('fleetJobCode')?.value.trim().toLowerCase() || '';
@@ -3607,7 +3659,9 @@ function renderFleet() {
         ${isEdit ? `<button class="btn btn-danger btn-xs" data-plate="${v.plate}" onclick="deleteVehicle(this.dataset.plate)">🗑</button>` : ''}
       </td>
     </tr>`).join('');
-  document.getElementById('fleetCount').textContent = `${data.length} records (page ${fleetPage}/${totalPages})`;
+  refreshNavCounts();
+  { const popN = vehicles.filter(v => v.is_replacement_pool !== 'true').length, el = document.getElementById('fleetCount');
+    el.innerHTML = `${data.length}${data.length !== popN ? ' of ' + popN : ''} records (page ${fleetPage}/${totalPages})` + (data.length !== popN ? ` · <a href="#" onclick="openFleetCountCheck();return false;" style="color:#7c3aed;font-weight:700;" title="See which vehicles the filters are hiding">why?</a>` : ''); }
   renderPagination('fleetPagination', fleetPage, totalPages, 'function(p){fleetPage=p;renderFleet()}');
 }
 
