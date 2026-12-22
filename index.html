@@ -442,6 +442,10 @@ tr.row-replacement:hover td{background:#d4f5dc !important;}
 .dn-seg{transition:opacity .15s,stroke-width .15s;}
 .dn-seg:hover{stroke-width:21;}
 
+/* serial numbers + counts */
+.sn-cell{text-align:center;color:#9b8bb8;font-weight:700;font-size:11px;width:42px;}
+.repl-count{font-size:12px;font-weight:700;color:#7c3aed;margin-left:4px;}
+
 /* ═════════ DESIGN LAYER (visual polish — same palette, refined type, spacing, depth) ═════════ */
 :root{
   --radius:12px; --radius-sm:8px;
@@ -670,7 +674,7 @@ td strong{font-weight:700;color:var(--navy);}
     <div class="topbar-logo">
       <svg width="100" height="37" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" overflow="hidden"><defs><clipPath id="clip2"><rect x="873" y="21" width="145" height="54"/></clipPath></defs><g clip-path="url(#clip2)" transform="translate(-873 -21) scale(0.69)"><path d="M86.4135 21.7971C85.6818 21.8592 84.5235 22.3452 84.1131 23.2902L84.1131 21.9024 82.0854 21.9024 82.0854 32.0976C82.0854 32.0976 84.1266 32.0976 84.1266 32.0976L84.1266 25.6689C84.1104 24.4647 85.0716 23.6277 85.9842 23.5521 86.5944 23.5062 87.0507 23.598 87.6744 24.0246L88.7409 22.4397C88.101 21.9375 87.3234 21.7242 86.4108 21.7998Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M78.7104 17.6553C78.0381 17.6553 77.4927 18.2007 77.4927 18.873 77.4927 19.5453 78.0381 20.0907 78.7104 20.0907 79.3827 20.0907 79.9281 19.5453 79.9281 18.873 79.9281 18.2007 79.3827 17.6553 78.7104 17.6553Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M77.6952 21.9024 79.7202 21.9024 79.7202 32.0976 77.6952 32.0976Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M73.8099 32.0976 76.0158 32.0976 76.0158 31.9977C76.0158 31.9977 75.6216 31.6035 75.4461 30.6963 75.4029 30.4479 75.3732 30.1482 75.3705 29.7756L75.3705 25.5474C75.3705 22.41 73.4967 21.6918 70.7994 21.7836 69.5034 21.8295 67.9509 22.545 67.4325 22.9581L68.3154 24.4215C69.1227 23.8734 70.0218 23.4765 70.9506 23.4306 72.2142 23.3685 73.3428 23.8275 73.3428 25.2585L73.3428 25.6554C72.9459 25.6257 72.0306 25.6392 71.6364 25.6554 68.7555 25.7742 66.8115 26.7219 66.8115 29.0709 66.8115 30.8988 68.2884 32.3163 70.4835 32.3163 72.6786 32.3163 73.2969 31.1202 73.4238 30.9123L73.8099 32.1003ZM73.3428 28.0395C73.3428 29.3895 72.2574 30.5883 70.9722 30.5883 70.1406 30.5883 68.6988 30.2805 68.7717 28.8468 68.8635 27.5994 70.3701 27.1512 72.3141 27.1053 72.6489 27.0972 73.008 27.0945 73.3455 27.1053L73.3455 28.0395Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M64.3383 21.7971C63.6066 21.8592 62.4483 22.3452 62.0379 23.2902L62.0379 21.9024 60.0102 21.9024 60.0102 32.0976C60.0102 32.0976 62.0514 32.0976 62.0514 32.0976L62.0514 25.6689C62.0352 24.4647 62.9964 23.6277 63.909 23.5521 64.5192 23.5062 64.9755 23.598 65.5992 24.0246L66.6657 22.4397C66.0258 21.9375 65.2482 21.7242 64.3356 21.7998Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M58.374 32.0976 58.374 31.9977C58.374 31.9977 58.0068 31.6089 57.8259 30.7449 57.7692 30.4695 57.7287 30.1266 57.726 29.6892L57.7422 21.9024 55.7145 21.9024 55.7145 27.4806C55.7145 29.0763 55.0314 30.4371 53.19 30.4371 52.0776 30.4533 51.0381 29.6784 51.0381 28.3986L51.0381 21.9051C51.0381 21.9051 49.0131 21.9051 49.0131 21.9051L49.0131 28.6578C49.0131 31.4928 50.9841 32.3163 52.9497 32.3163 54.3807 32.3163 55.3824 31.6116 55.7847 30.9123L56.1708 32.1003 58.3767 32.1003Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M43.1595 21.5865C41.7879 21.6027 40.5999 22.4235 40.068 23.3091L40.068 17.8686 38.0403 17.8686 38.0403 32.1003 40.068 32.1003 40.068 26.8299C40.068 25.5663 40.3434 24.4836 41.3181 23.814 41.8824 23.4171 42.3549 23.3712 42.8409 23.3712 43.8318 23.3712 44.8227 24.2244 44.8227 25.5339L44.8227 32.0976 46.8639 32.0976 46.8639 25.3503C46.8639 22.5153 45.2493 21.5568 43.1622 21.5865Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M30.7827 19.6938C32.1381 19.6776 33.372 20.0448 34.3926 20.9277L35.7939 19.3428C34.5141 18.2763 33.2046 17.6526 30.7665 17.6526 25.8903 17.6526 22.9824 20.9331 22.9824 24.9642 22.9824 29.9916 27.0162 32.3082 30.8259 32.3082 32.8968 32.3082 34.9245 31.8357 35.7318 31.3335L35.7318 24.1542 30.5208 24.1542 29.5461 26.1819 33.6906 26.1819 33.7068 26.1981 33.7068 29.8134C32.9454 30.1482 31.7574 30.3021 30.996 30.3021 29.7459 30.3021 25.2666 29.6784 25.2666 24.9993 25.2666 21.3732 28.1016 19.6965 30.7827 19.6965Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M17.5122 32.0976 17.5122 31.9977C17.5122 31.9977 17.1072 31.6251 16.9344 30.6801 16.902 30.4641 16.8804 30.2076 16.8804 29.8971L16.8804 17.8686 14.8392 17.8686 14.8392 30.9015C14.8392 31.7358 15.3414 32.049 15.4359 32.1003L17.5122 32.1003Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M5.6835 17.8659 0 32.0976 2.1789 32.0976 3.4884 28.8063 10.071 28.8063 11.3805 32.0976 13.5594 32.0976 7.8759 17.8659 5.6808 17.8659ZM4.2201 27.0081 6.7959 20.5632 9.3717 27.0081 4.2201 27.0081Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M94.2948 27C94.2948 27 105.122 37.827 110.487 43.1919 115.455 48.1599 116.465 52.7715 116.643 53.8893 116.659 53.9946 116.788 54.0351 116.864 53.9595L143.826 26.9973C143.826 26.9973 132.999 16.1703 127.634 10.8054 122.666 5.8374 121.657 1.2258 121.478 0.108 121.462 0.0027 121.333-0.0378 121.257 0.0378L94.2948 27ZM100.297 27 119.84 7.4574C119.899 7.398 119.999 7.4304 120.015 7.5141 120.112 8.0919 120.714 9.8928 124.313 13.4919 128.066 17.2449 137.822 27 137.822 27L118.279 46.5426C118.22 46.602 118.12 46.5696 118.103 46.4859 118.006 45.9081 117.404 44.1072 113.805 40.5081 110.052 36.7551 100.297 27 100.297 27Z" fill="#FFFFFF" transform="matrix(1.00757 0 0 1 873.042 21)"/><path d="M114.561 27C114.561 23.1201 114.224 22.1616 114.224 22.1616 114.224 22.1616 115.182 22.4991 119.062 22.4991 122.942 22.4991 123.9 22.1616 123.9 22.1616 123.9 22.1616 123.563 23.1201 123.563 27 123.563 30.8799 123.9 31.8384 123.9 31.8384 123.9 31.8384 122.942 31.5009 119.062 31.5009 115.182 31.5009 114.224 31.8384 114.224 31.8384 114.224 31.8384 114.561 30.8799 114.561 27Z" fill="#DE0090" transform="matrix(1.00757 0 0 1 873.042 21)"/></g></svg>
       <span>AGFS Transport — Fleet & Driver Master</span>
-      <span id="appBuildTag" style="font-size:10px;font-weight:500;color:#8b86a8;margin-left:10px;letter-spacing:.3px;" title="If this is missing or older than expected, the previous index.html is still being served — hard-refresh (Ctrl+F5)">build 21-Dec-26 · region-fleet-only</span>
+      <span id="appBuildTag" style="font-size:10px;font-weight:500;color:#8b86a8;margin-left:10px;letter-spacing:.3px;" title="If this is missing or older than expected, the previous index.html is still being served — hard-refresh (Ctrl+F5)">build 22-Dec-26 · repl-serial</span>
     </div>
     <div class="topbar-right">
       <button onclick="refreshData()" id="refreshBtn" title="Sync latest data from Google Sheet" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);border:none;border-radius:6px;color:#fff;padding:5px 12px;cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(124,58,237,0.3);"><i class="ti ti-refresh" aria-hidden="true" style="font-size:13px;"></i> Sync</button>
@@ -1075,7 +1079,7 @@ td strong{font-weight:700;color:var(--navy);}
     <!-- Transactions -->
     <div class="card" style="margin-bottom:16px;">
       <div class="card-head">
-        <h3>📋 Replacement Transactions</h3>
+        <h3>📋 Replacement Transactions <span id="replTxCount" class="repl-count"></span></h3>
         <div class="spacer"></div>
         <input type="search" id="replTxSearch" placeholder="🔍 Search plate, user…" oninput="replTxPage=1;_dbReplTx()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
         <select id="replTxFilter" onchange="replTxPage=1;renderReplacementTransactions()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
@@ -1090,7 +1094,7 @@ td strong{font-weight:700;color:var(--navy);}
       <div class="tbl-wrap">
         <table>
           <thead><tr>
-            <th>Main Vehicle</th><th>Replacement Vehicle</th><th>Utilization</th><th>Type</th>
+            <th style="width:42px;text-align:center;">#</th><th>Main Vehicle</th><th>Replacement Vehicle</th><th>Utilization</th><th>Type</th>
             <th>Start Date</th><th>End Date</th><th>Status</th><th>Created By</th><th>Actions</th>
           </tr></thead>
           <tbody id="replTxBody"></tbody>
@@ -1103,7 +1107,7 @@ td strong{font-weight:700;color:var(--navy);}
     <!-- Pool -->
     <div class="card">
       <div class="card-head">
-        <h3>🚗 Replacement Vehicle Pool</h3>
+        <h3>🚗 Replacement Vehicle Pool <span id="replPoolCount" class="repl-count"></span></h3>
         <div class="spacer"></div>
         <input type="search" id="replPoolSearch" placeholder="🔍 Search plate, make…" oninput="_dbReplPool()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:200px;">
         <select id="replPoolFilter" onchange="renderReplacementPool()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
@@ -1117,7 +1121,7 @@ td strong{font-weight:700;color:var(--navy);}
       <div class="tbl-wrap">
         <table>
           <thead><tr>
-            <th>Plate</th><th>Make/Model</th><th>Category</th><th>Own/Rental</th><th>Region</th><th>Utilization</th>
+            <th style="width:42px;text-align:center;">#</th><th>Plate</th><th>Make/Model</th><th>Category</th><th>Own/Rental</th><th>Region</th><th>Utilization</th>
             <th>Pool Status</th><th>Linked Vehicle</th><th>Type</th><th>Start</th><th>End</th><th>Actions</th>
           </tr></thead>
           <tbody id="replPoolBody"></tbody>
@@ -4500,13 +4504,15 @@ function renderReplacementPool() {
   if (pq) pool = pool.filter(v => [v.plate,v.make,v.category,v.own,v.region,v.utilization,v.pool_linked_plate,v.pool_type].some(x => String(x||'').toLowerCase().includes(pq)));
   noData.style.display = pool.length ? 'none' : 'block';
   const statusColor = { Available:'b-active', Assigned:'b-maint', Expired:'b-termination' };
-  tbody.innerHTML = pool.map(v => {
+  { const _pc=document.getElementById('replPoolCount'); if(_pc) _pc.textContent = '· ' + pool.length; }
+  tbody.innerHTML = pool.map((v,_i) => {
     const isSwappedMain = v.pool_role === 'out_of_service';
     const linkLabel = isSwappedMain
       ? (v.pool_linked_plate ? `Covered by ${v.pool_linked_plate}` : '—')
       : (v.pool_linked_plate || '—');
     return `
     <tr ${isSwappedMain?'style="background:#fef9e7;"':''}>
+      <td class="sn-cell">${_i+1}</td>
       <td><strong class="plate-link" onclick="openVehicleProfile('${v.plate}')" title="Open vehicle profile">${v.plate}</strong>${isSwappedMain?' <span style="font-size:10px;color:#b45309;">(swapped out)</span>':''}</td>
       <td>${v.make||'—'}</td>
       <td>${v.category||'—'}</td>
@@ -4717,13 +4723,16 @@ function renderReplacementTransactions() {
   renderPagination('replTxPagination', replTxPage, totalPages, 'function(p){replTxPage=p;renderReplacementTransactions()}');
   const statusColor = { Active:'b-active', Permanent:'b-deployed', Expired:'b-termination', Closed:'b-ops' };
   const endDateLabel = t => t.endDate ? fmtDisplayDate(t.endDate) : (t.type === 'Permanent' ? '— (Permanent)' : '— (not set yet)');
-  tbody.innerHTML = pageList.map(t => {
+  { const _tc=document.getElementById('replTxCount'); if(_tc) _tc.textContent = '· ' + list.length + (list.length!==allTx.length ? ' of ' + allTx.length : ''); }
+  const _snBase = (replTxPage-1)*REPL_TX_PAGE_SIZE;
+  tbody.innerHTML = pageList.map((t,_i) => {
     // Any Permanent-type transaction that hasn't been explicitly Closed is effectively "Permanent"
     // for display purposes — this covers transactions created before this distinction existed too,
     // not just new ones, without needing any data migration.
     const effStatus = (t.type === 'Permanent' && t.status !== 'Closed') ? 'Permanent' : t.status;
     return `
     <tr>
+      <td class="sn-cell">${_snBase+_i+1}</td>
       <td><strong class="plate-link" onclick="openVehicleProfile('${t.mainVehiclePlate}')"${t.mainVehicleSnapshot?` title="${(()=>{try{const o=JSON.parse(t.mainVehicleSnapshot);return [o.make,o.category,o.own,o.region,o.end_user].filter(Boolean).join(' · ').replace(/"/g,'')}catch(e){return ''}})()}"`:''}>${t.mainVehiclePlate}</strong></td>
       <td><span class="plate-link" onclick="openVehicleProfile('${t.replacementPlate}')">${t.replacementPlate}</span></td>
       <td>${replTxUtilization(t) || '—'}</td>
